@@ -1,6 +1,6 @@
 # Blocks for Samaya
 
-A quiet space counting game for a three-year-old. Numbers 1–8, from Mercury through Neptune, the Kannada word beside the English word, and a together screen where two groups join.
+A quiet space counting game for a three-year-old. Numbers 1–8, from Mercury through Neptune, the Kannada word beside the English word, and a together screen where two groups join. After 8, Where is Earth can be opened on this same page.
 
 Play it: https://poornimajagannath.github.io/blocks-for-samaya/
 

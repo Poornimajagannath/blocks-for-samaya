@@ -398,13 +398,216 @@ body{
   font-size:var(--title);
   font-weight:800;
 }
-.chev:focus-visible,.ghost:focus-visible,.join:focus-visible,.token:focus-visible,.cube:focus-visible{
+.chev:focus-visible,.ghost:focus-visible,.join:focus-visible,.token:focus-visible,.cube:focus-visible,.where-earth:focus-visible,.scene-next:focus-visible{
   outline:3px solid var(--gold);
   outline-offset:3px;
 }
 @media (hover:hover) and (pointer:fine){
-  .chev:hover,.ghost:hover,.join:hover{background:rgba(255,255,255,.12)}
+  .chev:hover,.ghost:hover,.join:hover,.where-earth:hover{background:rgba(255,255,255,.12)}
   .join:hover{background:#f0d27a}
+}
+.foot{display:contents}
+html.has-earth .foot{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  flex:none;
+  padding:4px 0 2px;
+}
+html.has-earth .world{padding:0;width:auto}
+html.land.has-earth .foot{padding-top:2px;padding-bottom:0}
+.where-earth{
+  position:relative;
+  z-index:1;
+  flex:none;
+  width:auto;
+  min-height:0;
+  margin:0;
+  padding:4px 10px;
+  border:1.5px solid var(--line);
+  border-radius:16px;
+  background:var(--glass);
+  color:var(--ink);
+  font:inherit;
+  font-size:16px;
+  font-weight:800;
+  letter-spacing:-.02em;
+  line-height:1.2;
+  touch-action:manipulation;
+  transition:transform 160ms var(--ease), background-color 160ms var(--ease);
+}
+.where-earth:active{transform:scale(0.97)}
+html.land .where-earth{padding:2px 8px}
+html.in-earth .kannada{display:none}
+html.in-earth #back{font-size:20px}
+html.in-earth #next{
+  width:0;
+  min-width:0;
+  padding:0;
+  border-width:0;
+  overflow:hidden;
+}
+html.in-earth .numeral.is-scene-title{
+  font-size:20px;
+  line-height:1.15;
+  padding-top:4px;
+  white-space:normal;
+}
+html.land.in-earth .numeral.is-scene-title{padding-top:0;font-size:20px}
+.earth-scene{
+  flex:1;
+  min-height:0;
+  width:100%;
+  display:flex;
+  flex-direction:column;
+}
+.scene-next{
+  flex:1;
+  min-width:0;
+  min-height:0;
+  width:100%;
+  margin:0;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  color:inherit;
+  font:inherit;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  touch-action:manipulation;
+  -webkit-appearance:none;
+  appearance:none;
+}
+.orbit{
+  position:relative;
+  width:86%;
+  aspect-ratio:1;
+  max-height:100%;
+}
+@supports (width:1cqw){
+  .scene-next{container-type:size}
+  .orbit{width:min(100cqw,100cqh);max-height:none}
+}
+.sun{
+  position:absolute;
+  left:0;
+  top:50%;
+  width:16%;
+  height:16%;
+  transform:translateY(-50%);
+  z-index:2;
+  filter:drop-shadow(0 0 8px rgba(228,197,106,.85));
+}
+.sun svg,.moon-face svg,.house-svg,.final-card svg{width:100%;height:100%;display:block}
+.earth-disk{
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:46%;
+  height:46%;
+  transform:translate(-50%,-50%);
+  border-radius:50%;
+  overflow:hidden;
+  z-index:1;
+}
+.earth-disk.is-glow{
+  box-shadow:0 0 0 3px #e4c56a, 0 0 16px rgba(228,197,106,.55);
+}
+.earth-turn{
+  position:absolute;
+  inset:0;
+  transform:rotate(0deg);
+  transform-origin:50% 50%;
+  transition:transform 3s var(--ease);
+}
+.earth-scene.is-turned .earth-turn{transform:rotate(180deg)}
+.earth-art{position:absolute;inset:0}
+.earth-art .planet-svg{width:100%;height:100%}
+.house{
+  position:absolute;
+  top:50%;
+  width:32%;
+  height:32%;
+  z-index:2;
+}
+.house-seattle{left:5%;transform:translateY(-50%)}
+.house-india{right:5%;transform:translateY(-50%)}
+.house-up{
+  width:100%;
+  height:100%;
+  transform:rotate(0deg);
+  transition:transform 3s var(--ease);
+}
+.earth-scene.is-turned .house-up{transform:rotate(-180deg)}
+.earth-scene.is-turned [data-place="india"] .house-up{
+  filter:drop-shadow(0 0 3px #e4c56a);
+}
+.dayglow,.shade{
+  position:absolute;
+  top:0;
+  bottom:0;
+  width:50%;
+  z-index:3;
+  pointer-events:none;
+}
+.dayglow{
+  left:0;
+  background:linear-gradient(90deg,rgba(228,197,106,.32),rgba(228,197,106,.1));
+}
+.shade{right:0;background:rgba(5,10,24,.78)}
+.moon-arm{
+  position:absolute;
+  inset:0;
+  transform:rotate(0deg);
+  transform-origin:50% 50%;
+  transition:transform 3s var(--ease);
+  pointer-events:none;
+  z-index:4;
+}
+.earth-scene.is-moon .moon-arm{transform:rotate(90deg)}
+.moon{
+  position:absolute;
+  left:93%;
+  top:50%;
+  width:13%;
+  height:13%;
+  transform:translate(-50%,-50%);
+}
+.moon-face{
+  width:100%;
+  height:100%;
+  transform:rotate(0deg);
+  transition:transform 3s var(--ease);
+}
+.earth-scene.is-moon .moon-face{transform:rotate(-90deg)}
+.final-card,.all-done{display:none}
+.earth-scene.is-card .orbit{display:none}
+.earth-scene.is-card .final-card{
+  display:flex;
+  width:min(100%,340px);
+  align-items:center;
+  justify-content:center;
+  padding:8px;
+}
+.final-card svg{height:auto}
+.earth-scene.is-done .scene-next{display:none}
+.all-done{
+  flex:1;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+}
+.earth-scene.is-done .all-done{display:flex}
+.done-word{
+  margin:0;
+  font-size:32px;
+  font-weight:800;
+  line-height:1.2;
+  letter-spacing:-.03em;
+  color:var(--gold);
 }
 html.land .bar{align-items:center}
 html.land .numeral{font-size:var(--title)}
@@ -448,9 +651,10 @@ html.land .join{grid-area:join;min-height:60px;margin-top:0;font-size:var(--body
   }
 }
 @media (prefers-reduced-motion:reduce){
-  .chev,.ghost,.join,.token,.cube{transition:none}
-  .chev:active,.ghost:active,.join:active,.token:active,.cube:active{transform:none}
+  .chev,.ghost,.join,.token,.cube,.where-earth{transition:none}
+  .chev:active,.ghost:active,.join:active,.token:active,.cube:active,.where-earth:active{transform:none}
   .rocket,.sky i.twinkle,#screen-number.is-entering,#screen-together.is-entering{animation:none}
+  .earth-turn,.house-up,.moon-arm,.moon-face{transition:none}
 }
 
 </style>
@@ -489,11 +693,14 @@ html.land .join{grid-area:join;min-height:60px;margin-top:0;font-size:var(--body
   </header>
   <p class="said" id="said" aria-live="polite"></p>
   <div id="stage"></div>
-  <p class="world" id="world-text">Hold up 1 finger.</p>
+  <div class="foot" id="foot">
+    <p class="world" id="world-text">Hold up 1 finger.</p>
+  </div>
 </div>
 <script>
 /* Counting towers from Mercury to Neptune. + adds one planet.
-   Tap a planet to hear its name and number. Together joins two groups. */
+   Tap a planet to hear its name and number. Together joins two groups.
+   On 8, Where is Earth is optional. Its clips load only after that tap. */
 (function () {
   'use strict';
   var EASE = 'cubic-bezier(0.23, 1, 0.32, 1)';
@@ -565,6 +772,17 @@ html.land .join{grid-area:join;min-height:60px;margin-top:0;font-size:var(--body
   var started = false;
   var voiceGen = 0;
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var earthScene = false;
+  var earthStep = 0;
+  var sceneVoiceReady = false;
+  var MISSING_LINE = "Amma hasn't recorded this one yet";
+  var SCENE_STEPS = [
+    null,
+    { line: 'We live on Earth.', src: 'voice/earth-we-live.mp3' },
+    { line: 'Day and night.', src: 'voice/day-night-ajji.mp3' },
+    { line: 'The Moon goes around.', src: 'voice/moon-goes-around.mp3' },
+    { line: 'Try a flashlight and a ball.', src: 'voice/try-flashlight.mp3' }
+  ];
 
   var stage = document.getElementById('stage');
   var backBtn = document.getElementById('back');
@@ -1215,7 +1433,324 @@ html.land .join{grid-area:join;min-height:60px;margin-top:0;font-size:var(--body
     section.appendChild(lineEl);
     return section;
   }
+  function prepareSceneVoice() {
+    if (sceneVoiceReady) return;
+    sceneVoiceReady = true;
+    SCENE_STEPS.forEach(function (item) {
+      if (!item) return;
+      var el = document.createElement('audio');
+      el.preload = 'none';
+      el.setAttribute('playsinline', '');
+      el.setAttribute('webkit-playsinline', '');
+      el.setAttribute('data-line', item.line);
+      el.setAttribute('data-scene-asset', item.src);
+      el.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(el);
+      clips[item.line] = el;
+    });
+  }
+  function showMissing() {
+    line = MISSING_LINE;
+    said.textContent = MISSING_LINE;
+    said.setAttribute('data-missing', '1');
+  }
+  // Scene clips never call speechSynthesis. A missing file keeps the picture.
+  function playSceneClip(item) {
+    prepareSceneVoice();
+    stopSpeaking();
+    var gen = voiceGen;
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    } catch (e) {}
+    line = item.line;
+    said.textContent = item.line;
+    said.removeAttribute('data-missing');
+    var el = clips[item.line];
+    if (!el) {
+      showMissing();
+      return;
+    }
+    el.onerror = function () {
+      if (gen !== voiceGen) return;
+      showMissing();
+    };
+    if (el.getAttribute('src') !== item.src) {
+      el.preload = 'auto';
+      el.src = item.src;
+    }
+    rewind(el);
+    el.muted = false;
+    el.volume = 1;
+    var pending;
+    try { pending = el.play(); }
+    catch (err) {
+      if (gen === voiceGen && err && err.name !== 'NotAllowedError') showMissing();
+      return;
+    }
+    if (pending && pending.then) {
+      pending.then(function () {}, function (err) {
+        if (gen !== voiceGen) return;
+        if (!err || err.name === 'AbortError' || err.name === 'NotAllowedError') return;
+        showMissing();
+      });
+    }
+  }
+  function earthPlanet() {
+    var i;
+    for (i = 0; i < PLANETS.length; i++) {
+      if (PLANETS[i].id === 'earth') return PLANETS[i];
+    }
+    return null;
+  }
+  function seattleHouse() {
+    return svgFrom(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="house-svg" aria-hidden="true">' +
+        '<polygon data-tree="seattle" points="8,46 18,24 28,46" fill="#1f7a46"/>' +
+        '<polygon points="11,36 18,20 25,36" fill="#3e9a45"/>' +
+        '<rect x="16" y="46" width="4" height="8" fill="#145c38"/>' +
+        '<polygon data-roof="seattle" points="26,34 42,16 58,34" fill="#8fb4d4"/>' +
+        '<rect data-wall="seattle" x="30" y="34" width="24" height="20" fill="#f4f7ff"/>' +
+        '<rect data-door="1" x="38" y="42" width="8" height="12" fill="#14386c"/>' +
+        '<rect data-window="1" x="32" y="38" width="5" height="5" fill="#e4c56a"/>' +
+      '</svg>'
+    );
+  }
+  function indiaHouse() {
+    return svgFrom(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="house-svg" aria-hidden="true">' +
+        '<rect x="46" y="40" width="4" height="14" fill="#145c38"/>' +
+        '<circle data-tree="india" cx="48" cy="32" r="11" fill="#3e9a45"/>' +
+        '<polygon data-roof="india" points="4,34 20,18 40,34" fill="#e07a5f"/>' +
+        '<rect data-wall="india" x="8" y="34" width="28" height="20" fill="#f4f7ff"/>' +
+        '<rect data-door="1" x="18" y="42" width="8" height="12" fill="#8a2d1b"/>' +
+        '<circle data-window="1" cx="14" cy="40" r="2.4" fill="#2c74b8"/>' +
+      '</svg>'
+    );
+  }
+  function sunSvg() {
+    return svgFrom(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true">' +
+        '<g data-rays="1" stroke="#e4c56a" stroke-width="6" stroke-linecap="round">' +
+          '<path d="M50 8 V24"/><path d="M50 76 V92"/>' +
+          '<path d="M8 50 H24"/><path d="M76 50 H92"/>' +
+          '<path d="M22 22 L33 33"/><path d="M67 67 L78 78"/>' +
+          '<path d="M78 22 L67 33"/><path d="M33 67 L22 78"/>' +
+        '</g>' +
+        '<circle cx="50" cy="50" r="26" fill="#e4c56a"/>' +
+        '<circle cx="50" cy="50" r="16" fill="#fff4c8"/>' +
+      '</svg>'
+    );
+  }
+  function moonSvg() {
+    return svgFrom(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true">' +
+        '<circle cx="50" cy="50" r="46" fill="#2a3d5c"/>' +
+        '<path data-lit="left" d="M50 4 A46 46 0 0 0 50 96 Z" fill="#f4f7ff"/>' +
+        '<circle data-crater="1" cx="32" cy="62" r="7" fill="#d5deee"/>' +
+        '<circle cx="50" cy="50" r="46" fill="none" stroke="#c5d2e2" stroke-width="3"/>' +
+      '</svg>'
+    );
+  }
+  function flashlightSvg() {
+    return svgFrom(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 150" aria-hidden="true">' +
+        '<g data-flashlight="1">' +
+          '<path data-beam="1" d="M128 46 L210 18 L210 132 L128 104 Z" fill="#ffe7a3"/>' +
+          '<rect x="18" y="58" width="78" height="34" rx="12" fill="#9eb6d4"/>' +
+          '<rect x="86" y="48" width="34" height="54" rx="8" fill="#f4f7ff"/>' +
+          '<rect x="114" y="56" width="12" height="38" rx="3" fill="#e4c56a"/>' +
+          '<rect x="36" y="50" width="16" height="10" rx="3" fill="#c5d2e2"/>' +
+        '</g>' +
+        '<g data-ball="1">' +
+          '<defs><radialGradient id="scene-ball" cx="36%" cy="32%" r="70%">' +
+            '<stop offset="0%" stop-color="#f4f7ff"/>' +
+            '<stop offset="55%" stop-color="#5aa0d6"/>' +
+            '<stop offset="100%" stop-color="#14386c"/>' +
+          '</radialGradient></defs>' +
+          '<circle cx="258" cy="75" r="46" fill="url(#scene-ball)"/>' +
+          '<ellipse cx="240" cy="58" rx="14" ry="8" fill="#ffffff" opacity=".85"/>' +
+        '</g>' +
+      '</svg>'
+    );
+  }
+  function makeHouse(place, label, picture) {
+    var house = document.createElement('div');
+    house.className = 'house house-' + place;
+    house.setAttribute('data-place', place);
+    house.setAttribute('aria-label', label);
+    var up = document.createElement('div');
+    up.className = 'house-up';
+    up.appendChild(picture);
+    house.appendChild(up);
+    return house;
+  }
+  function buildOrbit() {
+    var orbit = document.createElement('div');
+    orbit.className = 'orbit';
+    var sun = document.createElement('div');
+    sun.className = 'sun';
+    sun.setAttribute('data-sun', '1');
+    sun.setAttribute('aria-hidden', 'true');
+    sun.appendChild(sunSvg());
+    var disk = document.createElement('div');
+    disk.className = 'earth-disk is-glow';
+    var turn = document.createElement('div');
+    turn.className = 'earth-turn';
+    var art = document.createElement('div');
+    art.className = 'earth-art';
+    art.setAttribute('data-scene-earth', '1');
+    art.appendChild(svgFrom(earthPlanet().svg));
+    turn.appendChild(art);
+    turn.appendChild(makeHouse('seattle', 'Seattle house', seattleHouse()));
+    turn.appendChild(makeHouse('india', 'India house', indiaHouse()));
+    var day = document.createElement('div');
+    day.className = 'dayglow';
+    day.setAttribute('data-day', '1');
+    var shade = document.createElement('div');
+    shade.className = 'shade';
+    shade.setAttribute('data-shade', '1');
+    disk.appendChild(turn);
+    disk.appendChild(day);
+    disk.appendChild(shade);
+    var arm = document.createElement('div');
+    arm.className = 'moon-arm';
+    arm.setAttribute('data-moon-arm', '1');
+    var moon = document.createElement('div');
+    moon.className = 'moon';
+    moon.setAttribute('data-moon', '1');
+    var face = document.createElement('div');
+    face.className = 'moon-face';
+    face.setAttribute('data-moon-face', '1');
+    face.appendChild(moonSvg());
+    moon.appendChild(face);
+    arm.appendChild(moon);
+    orbit.appendChild(sun);
+    orbit.appendChild(disk);
+    orbit.appendChild(arm);
+    return orbit;
+  }
+  function buildEarthScene() {
+    var root = document.createElement('div');
+    root.id = 'earth-scene';
+    root.className = 'earth-scene';
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'scene-next';
+    btn.className = 'scene-next';
+    btn.appendChild(buildOrbit());
+    var card = document.createElement('div');
+    card.id = 'final-card';
+    card.className = 'final-card';
+    card.appendChild(flashlightSvg());
+    btn.appendChild(card);
+    var done = document.createElement('div');
+    done.id = 'earth-done';
+    done.className = 'all-done';
+    var word = document.createElement('p');
+    word.className = 'done-word';
+    word.textContent = 'All done';
+    done.appendChild(word);
+    root.appendChild(btn);
+    root.appendChild(done);
+    return root;
+  }
+  function applyEarthStep() {
+    var root = document.getElementById('earth-scene');
+    if (!root) return;
+    root.setAttribute('data-step', String(earthStep));
+    root.classList.toggle('is-turned', earthStep >= 2);
+    root.classList.toggle('is-moon', earthStep >= 3);
+    root.classList.toggle('is-card', earthStep === 4);
+    root.classList.toggle('is-done', earthStep >= 5);
+    document.documentElement.classList.toggle('is-quiet', earthStep >= 5);
+    world.hidden = earthStep >= 5;
+    world.textContent = earthStep >= 5 ? '' : 'Tap.';
+    var next = document.getElementById('scene-next');
+    if (!next) return;
+    var labels = {
+      1: 'Turn the Earth',
+      2: 'Move the Moon',
+      3: 'Show the flashlight and the ball',
+      4: 'Finish'
+    };
+    if (earthStep >= 5) next.disabled = true;
+    else next.setAttribute('aria-label', labels[earthStep] || 'Tap');
+  }
+  function renderEarth() {
+    markChrome();
+    document.documentElement.classList.add('in-earth');
+    backBtn.classList.remove('is-off');
+    backBtn.disabled = false;
+    backBtn.removeAttribute('aria-hidden');
+    nextBtn.classList.add('is-off');
+    nextBtn.disabled = true;
+    nextBtn.setAttribute('aria-hidden', 'true');
+    nextBtn.textContent = '';
+    numeral.classList.add('is-title', 'is-scene-title');
+    numeral.textContent = 'Where is Earth?';
+    kannada.textContent = '';
+    if (enEl) enEl.textContent = '';
+    said.textContent = '';
+    said.removeAttribute('data-missing');
+    stage.textContent = '';
+    stage.appendChild(buildEarthScene());
+    applyEarthStep();
+  }
+  function syncWhere() {
+    var old = document.getElementById('where-earth');
+    if (old) old.remove();
+    var show = !earthScene && !together && count === NUMBERS.length;
+    document.documentElement.classList.toggle('has-earth', show);
+    if (!show) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'where-earth';
+    btn.className = 'where-earth';
+    btn.textContent = 'Where is Earth?';
+    btn.setAttribute('aria-label', 'Where is Earth?');
+    document.getElementById('foot').appendChild(btn);
+  }
+  function enterEarth() {
+    if (earthScene || together || count !== NUMBERS.length) return;
+    earthScene = true;
+    earthStep = 1;
+    line = '';
+    render('screen');
+    playSceneClip(SCENE_STEPS[1]);
+  }
+  function advanceEarth() {
+    if (!earthScene || earthStep >= 5) return;
+    earthStep += 1;
+    applyEarthStep();
+    if (earthStep <= 4) playSceneClip(SCENE_STEPS[earthStep]);
+    else {
+      stopSpeaking();
+      line = '';
+      said.textContent = '';
+      said.removeAttribute('data-missing');
+    }
+  }
+  function leaveEarth() {
+    earthScene = false;
+    earthStep = 0;
+    document.documentElement.classList.remove('in-earth', 'is-quiet');
+    line = '';
+    stopSpeaking();
+    render('screen');
+  }
   function render(motion) {
+    if (earthScene) {
+      renderEarth();
+      syncWhere();
+      return;
+    }
+    document.documentElement.classList.remove('in-earth', 'is-quiet');
+    numeral.classList.remove('is-scene-title');
+    said.removeAttribute('data-missing');
+    world.hidden = false;
+    nextBtn.disabled = false;
+    nextBtn.classList.remove('is-off');
+    nextBtn.removeAttribute('aria-hidden');
     var prev = motion === 'flip' && !together ? snapshot() : [];
     var prevTokens = motion === 'flip' && together ? snapshotTokens() : [];
     var info = NUMBERS[count - 1];
@@ -1276,6 +1811,7 @@ html.land .join{grid-area:join;min-height:60px;margin-top:0;font-size:var(--body
       warmTogether();
       if (motion === 'flip') playTokenFlip(prevTokens);
     }
+    syncWhere();
   }
   function onPlanet(btn) {
     var i = Number(btn.getAttribute('data-i'));
@@ -1323,6 +1859,7 @@ html.land .join{grid-area:join;min-height:60px;margin-top:0;font-size:var(--body
     say(line, '');
   }
   function onNext() {
+    if (earthScene) return;
     line = '';
     stopSpeaking();
     if (!together) {
@@ -1341,6 +1878,10 @@ html.land .join{grid-area:join;min-height:60px;margin-top:0;font-size:var(--body
     render('screen');
   }
   stage.addEventListener('click', function (e) {
+    if (earthScene) {
+      if (e.target.closest('#scene-next')) advanceEarth();
+      return;
+    }
     if (e.target.closest('#add-one')) { onAdd(); return; }
     var token = e.target.closest('.token');
     if (token) { onToken(token); return; }
@@ -1354,6 +1895,10 @@ html.land .join{grid-area:join;min-height:60px;margin-top:0;font-size:var(--body
     if (cube) onPlanet(cube);
   });
   backBtn.addEventListener('click', function () {
+    if (earthScene) {
+      leaveEarth();
+      return;
+    }
     if (!together && count === 1) return;
     line = '';
     stopSpeaking();
@@ -1367,6 +1912,9 @@ html.land .join{grid-area:join;min-height:60px;margin-top:0;font-size:var(--body
     render('flip');
   });
   nextBtn.addEventListener('click', onNext);
+  document.querySelector('.app').addEventListener('click', function (e) {
+    if (e.target.closest('#where-earth')) enterEarth();
+  });
   window.addEventListener('resize', function () { applySize(); });
   prepareVoice();
   render(false);
