@@ -408,13 +408,13 @@ async function checkSceneMissing() {
     await reachEight(extra);
     const before = await extra.evaluate(() => window.__speaks.slice());
     await extra.locator('#where-earth').click();
-    await extra.waitForFunction(() => document.getElementById('said').textContent === "Amma hasn't recorded this one yet");
+    await extra.waitForFunction(() => window.__audioContexts >= 1 && document.getElementById('earth-scene'));
     assert(await extra.locator('#earth-scene [data-scene-earth]').count() === 1, 'missing clip hid the earth');
     assert(await extra.locator('[data-sun]').count() === 1, 'missing clip hid the sun');
     assert(await extra.locator('[data-place="seattle"]').count() === 1, 'missing clip hid Seattle');
-    await extra.locator('#scene-next').click();
-    await extra.locator('#scene-next').click();
-    await extra.locator('#scene-next').click();
+    assert((await extra.locator('#said').textContent()) === '', 'missing clip wrote on the sky');
+    await extra.locator('[data-earth-hit]').click();
+    await extra.locator('[data-moon]').click();
     await extra.waitForFunction(() => {
       const card = document.getElementById('final-card');
       return card && getComputedStyle(card).display !== 'none';
@@ -423,15 +423,17 @@ async function checkSceneMissing() {
       speaks: window.__speaks.slice(),
       said: document.getElementById('said').textContent,
       step: document.getElementById('earth-scene').getAttribute('data-step'),
+      chimes: window.__audioContexts,
     }));
     assert(after.speaks.length === before.length, 'missing scene clip used a robot voice: ' + after.speaks.join(' | '));
     assert(!after.speaks.some((text) => SCENE_LINES.indexOf(text) !== -1), 'scene line was spoken: ' + after.speaks.join(' | '));
-    assert(after.said === "Amma hasn't recorded this one yet", 'said ' + after.said);
+    assert(after.said === '', 'said "' + after.said + '"');
+    assert(after.chimes >= 1, 'missing clip did not chime');
     assert(after.step === '4', 'card step ' + after.step);
     assert(await extra.locator('#final-card [data-flashlight]').count() === 1, 'flashlight hid when the clip was missing');
     assert(await extra.locator('#final-card [data-ball]').count() === 1, 'ball hid when the clip was missing');
     assert(ignoreScene404(errors).length === 0, 'missing errors ' + errors.join('\n'));
-    console.log('missing scene clip: picture stays, no robot voice');
+    console.log('missing scene clip: picture stays, soft chime, no robot voice');
   } finally {
     await extra.close();
     await browser.close();
@@ -459,10 +461,9 @@ async function checkSceneRapid() {
     });
     await extra.locator('#where-earth').click({ force: true });
     await extra.evaluate(() => {
-      const btn = document.getElementById('scene-next');
-      btn.click();
-      btn.click();
-      btn.click();
+      document.querySelector('[data-earth-hit]').click();
+      document.querySelector('[data-earth-hit]').click();
+      document.querySelector('[data-moon]').click();
     });
     await extra.waitForFunction(() => window.__plays.some((item) => item.line === 'Try a flashlight and a ball.' && item.settled !== 'pending'));
     await extra.waitForTimeout(120);
