@@ -519,38 +519,59 @@ html.in-earth #stage{overflow:visible}
   z-index:1;
   box-shadow:-14px 18px 32px rgba(5,8,20,.42), -6px 0 22px rgba(228,197,106,.38);
 }
-.earth-turn,.lamp-turn{
+.earth-fixed,.polar-pin{position:absolute;inset:0;pointer-events:none}
+.earth-fixed{z-index:0}
+.earth-fixed .planet-svg,.polar-pin{width:100%;height:100%;display:block}
+.polar-pin{z-index:2}
+.earth-turn,.house-track{
   position:absolute;
   inset:0;
-  transform:rotate(0deg);
-  transform-origin:50% 50%;
+  transform:translateX(0);
   transition:transform 3s var(--ease);
 }
+.earth-turn{z-index:1}
 .earth-scene.is-turned .earth-turn,
-.earth-scene.is-turned .lamp-turn{transform:rotate(180deg)}
-.earth-art{position:absolute;inset:0}
-.earth-art .planet-svg{width:100%;height:100%}
+.earth-scene.is-turned .house-track{transform:translateX(50%)}
+.earth-slide{
+  position:absolute;
+  left:-100%;
+  top:0;
+  width:200%;
+  height:100%;
+  display:block;
+}
+.house-track{z-index:6;pointer-events:none}
 .house{
   position:absolute;
   top:50%;
   width:26%;
   height:26%;
-  z-index:2;
+  transform:translateY(-50%);
 }
-.house-seattle{left:12%;transform:translateY(-50%)}
-.house-india{right:12%;transform:translateY(-50%)}
-.house-up{
-  width:100%;
-  height:100%;
-  transform:rotate(0deg);
-  transition:transform 3s var(--ease);
-}
-.earth-scene.is-turned .house-up{transform:rotate(-180deg)}
+.house-seattle{left:12%}
+.house-india{right:12%}
+.house-wrap.house-india{left:-38%;right:auto}
+.house-up{width:100%;height:100%}
+[data-place="india"] [data-wall]{fill:#31445f}
+[data-place="india"] [data-roof]{fill:#8a4034}
+[data-place="india"] [data-tree]{fill:#1d5c38}
+.earth-scene.is-turned [data-place="india"] [data-wall]{fill:#f4f7ff}
+.earth-scene.is-turned [data-place="india"] [data-roof]{fill:#e07a5f}
+.earth-scene.is-turned [data-place="india"] [data-tree]{fill:#3e9a45}
 .earth-scene.is-turned [data-place="india"] .house-up{
-  filter:drop-shadow(0 0 4px rgba(228,197,106,.95));
+  filter:drop-shadow(0 0 3px rgba(228,197,106,.9));
 }
-.earth-scene.is-turned [data-place="seattle"] [data-window]{fill:#fff3b0}
-.earth-scene.is-turned [data-place="india"] [data-window]{fill:#d7e6f5}
+.earth-scene.is-turned [data-place="seattle"] [data-wall]{fill:#31445f}
+.earth-scene.is-turned [data-place="seattle"] [data-roof]{fill:#5d7c96}
+.earth-scene.is-turned [data-place="seattle"] [data-tree]{fill:#143c28}
+[data-lamp]{
+  opacity:.2;
+  filter:drop-shadow(0 0 1px #fff6c8) drop-shadow(0 0 2px #e4c56a);
+  transition:opacity 3s var(--ease);
+}
+[data-lamp="india"]{opacity:1}
+.earth-scene.is-turned [data-lamp="seattle"]{opacity:1}
+.earth-scene.is-turned [data-lamp="india"]{opacity:.2}
 .dayglow{
   position:absolute;
   inset:0;
@@ -585,20 +606,6 @@ html.in-earth #stage{overflow:visible}
   background:#ffe08a;
   box-shadow:0 0 5px #e4c56a;
 }
-.lamp-turn{z-index:6;pointer-events:none}
-.lamp{
-  position:absolute;
-  width:2.5%;
-  height:2.5%;
-  border-radius:50%;
-  background:#fff6c8;
-  box-shadow:0 0 4px 1px #ffe7a8, 0 0 10px 2px rgba(228,197,106,.9);
-  transition:opacity 3s var(--ease);
-}
-.lamp[data-lamp="seattle"]{opacity:.16}
-.lamp[data-lamp="india"]{opacity:1}
-.earth-scene.is-turned .lamp[data-lamp="seattle"]{opacity:1}
-.earth-scene.is-turned .lamp[data-lamp="india"]{opacity:.14}
 .moon-arm{
   position:absolute;
   left:50%;
@@ -701,7 +708,7 @@ html.land .join{grid-area:join;min-height:60px;margin-top:0;font-size:var(--body
   .chev,.ghost,.join,.token,.cube,.where-earth{transition:none}
   .chev:active,.ghost:active,.join:active,.token:active,.cube:active,.where-earth:active{transform:none}
   .rocket,.sky i.twinkle,#screen-number.is-entering,#screen-together.is-entering{animation:none}
-  .earth-turn,.house-up,.moon-arm,.moon-face,.lamp-turn,.lamp{transition:none}
+  .earth-turn,.house-track,.moon-arm,.moon-face,[data-lamp]{transition:none}
   .earth-hit:active .earth-disk{transform:none}
   .final-card [data-ball]{animation:none}
 }
@@ -1635,29 +1642,41 @@ html.land .join{grid-area:join;min-height:60px;margin-top:0;font-size:var(--body
   function seattleHouse() {
     return svgFrom(
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="house-svg" aria-hidden="true">' +
-        '<polygon data-tree="seattle" points="6,50 16,20 26,50" fill="#1f7a46"/>' +
-        '<polygon points="9,38 16,16 23,38" fill="#3e9a45"/>' +
-        '<rect x="14" y="48" width="4" height="8" fill="#145c38"/>' +
-        '<polygon data-roof="seattle" points="24,34 40,14 58,34" fill="#8fb4d4"/>' +
-        '<rect x="38" y="20" width="4" height="8" fill="#8fb4d4"/>' +
-        '<rect data-wall="seattle" x="28" y="34" width="26" height="20" fill="#f4f7ff"/>' +
-        '<rect data-door="1" x="38" y="42" width="7" height="12" fill="#14386c"/>' +
-        '<rect data-window="1" x="31" y="38" width="5" height="5" rx="0.6" fill="#d7e6f5"/>' +
-        '<rect data-window="1" x="46" y="38" width="5" height="5" rx="0.6" fill="#d7e6f5"/>' +
+        '<g data-house="seattle">' +
+          '<polygon data-tree="seattle" points="6,50 16,20 26,50" fill="#1f7a46"/>' +
+          '<polygon data-tree="seattle" points="9,38 16,16 23,38" fill="#3e9a45"/>' +
+          '<rect data-tree="seattle" x="14" y="48" width="4" height="8" fill="#145c38"/>' +
+          '<polygon data-roof="seattle" points="24,34 40,14 58,34" fill="#8fb4d4"/>' +
+          '<rect data-roof="seattle" x="38" y="20" width="4" height="8" fill="#8fb4d4"/>' +
+          '<rect data-wall="seattle" x="28" y="34" width="26" height="20" fill="#f4f7ff"/>' +
+          '<rect data-door="1" x="38" y="42" width="7" height="12" fill="#14386c"/>' +
+          '<g>' +
+            '<rect data-lamp="seattle" x="29.4" y="36.4" width="8.2" height="8.2" rx="1" fill="#fff6c8"/>' +
+            '<rect data-window="1" x="31" y="38" width="5" height="5" rx="0.6" fill="#d7e6f5"/>' +
+            '<rect data-lamp="seattle" x="44.4" y="36.4" width="8.2" height="8.2" rx="1" fill="#fff6c8"/>' +
+            '<rect data-window="1" x="46" y="38" width="5" height="5" rx="0.6" fill="#d7e6f5"/>' +
+          '</g>' +
+        '</g>' +
       '</svg>'
     );
   }
   function indiaHouse() {
     return svgFrom(
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="house-svg" aria-hidden="true">' +
-        '<rect x="46" y="42" width="3.5" height="12" fill="#145c38"/>' +
-        '<circle data-tree="india" cx="48" cy="32" r="10" fill="#3e9a45"/>' +
-        '<circle cx="43" cy="28" r="6" fill="#57b05a"/>' +
-        '<polygon data-roof="india" points="6,36 24,14 44,36" fill="#e07a5f"/>' +
-        '<rect data-wall="india" x="10" y="36" width="30" height="18" fill="#f4f7ff"/>' +
-        '<rect data-door="1" x="21" y="42" width="8" height="12" fill="#8a2d1b"/>' +
-        '<circle data-window="1" cx="16" cy="42" r="2.6" fill="#fff1b8"/>' +
-        '<circle data-window="1" cx="34" cy="42" r="2.6" fill="#fff1b8"/>' +
+        '<g data-house="india">' +
+          '<rect data-tree="india" x="46" y="42" width="3.5" height="12" fill="#145c38"/>' +
+          '<circle data-tree="india" cx="48" cy="32" r="10" fill="#3e9a45"/>' +
+          '<circle data-tree="india" cx="43" cy="28" r="6" fill="#57b05a"/>' +
+          '<polygon data-roof="india" points="6,36 24,14 44,36" fill="#e07a5f"/>' +
+          '<rect data-wall="india" x="10" y="36" width="30" height="18" fill="#f4f7ff"/>' +
+          '<rect data-door="1" x="21" y="42" width="8" height="12" fill="#8a2d1b"/>' +
+          '<g>' +
+            '<circle data-lamp="india" cx="16" cy="42" r="4.4" fill="#fff6c8"/>' +
+            '<circle data-window="1" cx="16" cy="42" r="2.6" fill="#d7e6f5"/>' +
+            '<circle data-lamp="india" cx="34" cy="42" r="4.4" fill="#fff6c8"/>' +
+            '<circle data-window="1" cx="34" cy="42" r="2.6" fill="#d7e6f5"/>' +
+          '</g>' +
+        '</g>' +
       '</svg>'
     );
   }
@@ -1709,11 +1728,12 @@ html.land .join{grid-area:join;min-height:60px;margin-top:0;font-size:var(--body
     return svgFrom(
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 700" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' +
         '<defs>' +
-          '<linearGradient id="beam-glow" x1="0" y1="0" x2="1" y2="0">' +
-            '<stop offset="0%" stop-color="#fff6d4" stop-opacity=".95"/>' +
-            '<stop offset="42%" stop-color="#ffe08a" stop-opacity=".55"/>' +
+          '<radialGradient id="room-glow" gradientUnits="userSpaceOnUse" cx="250" cy="368" r="280">' +
+            '<stop offset="0%" stop-color="#fff6d4" stop-opacity=".5"/>' +
+            '<stop offset="32%" stop-color="#ffe08a" stop-opacity=".18"/>' +
+            '<stop offset="68%" stop-color="#e4c56a" stop-opacity="0"/>' +
             '<stop offset="100%" stop-color="#e4c56a" stop-opacity="0"/>' +
-          '</linearGradient>' +
+          '</radialGradient>' +
           '<radialGradient id="orange-ball" cx="34%" cy="30%" r="72%">' +
             '<stop offset="0%" stop-color="#fff6d4"/>' +
             '<stop offset="22%" stop-color="#ffc56a"/>' +
@@ -1721,13 +1741,13 @@ html.land .join{grid-area:join;min-height:60px;margin-top:0;font-size:var(--body
             '<stop offset="100%" stop-color="#c4512a"/>' +
           '</radialGradient>' +
           '<radialGradient id="ball-halo" cx="50%" cy="50%" r="50%">' +
-            '<stop offset="0%" stop-color="#ffb15a" stop-opacity=".9"/>' +
-            '<stop offset="55%" stop-color="#e07a5f" stop-opacity=".28"/>' +
+            '<stop offset="0%" stop-color="#ffb15a" stop-opacity=".55"/>' +
+            '<stop offset="28%" stop-color="#e07a5f" stop-opacity=".14"/>' +
+            '<stop offset="52%" stop-color="#e07a5f" stop-opacity="0"/>' +
             '<stop offset="100%" stop-color="#e07a5f" stop-opacity="0"/>' +
           '</radialGradient>' +
         '</defs>' +
-        '<ellipse cx="230" cy="360" rx="210" ry="170" fill="#e4c56a" opacity=".16"/>' +
-        '<path data-beam="1" d="M168 292 C250 210 340 230 390 352 C330 500 240 512 168 430 Z" fill="url(#beam-glow)"/>' +
+        '<rect data-beam="1" x="-80" y="-80" width="560" height="900" fill="url(#room-glow)"/>' +
         '<g data-flashlight="1">' +
           '<rect x="18" y="318" width="128" height="72" rx="36" fill="#8fb4d4"/>' +
           '<rect x="36" y="334" width="40" height="16" rx="8" fill="#d5e4f2"/>' +
@@ -1736,32 +1756,58 @@ html.land .join{grid-area:join;min-height:60px;margin-top:0;font-size:var(--body
           '<rect x="72" y="342" width="22" height="10" rx="4" fill="#5e8eae"/>' +
         '</g>' +
         '<g data-ball="1">' +
-          '<ellipse cx="286" cy="470" rx="62" ry="14" fill="#0a1224" opacity=".4"/>' +
-          '<circle cx="286" cy="368" r="108" fill="url(#ball-halo)"/>' +
+          '<ellipse cx="286" cy="470" rx="62" ry="14" fill="#0a1224" opacity=".28"/>' +
+          '<circle cx="286" cy="368" r="170" fill="url(#ball-halo)"/>' +
           '<circle cx="286" cy="368" r="74" fill="url(#orange-ball)"/>' +
           '<ellipse cx="258" cy="338" rx="22" ry="12" fill="#fff6d8" opacity=".92"/>' +
         '</g>' +
       '</svg>'
     );
   }
-  function makeHouse(place, label, picture) {
+  function makeHouse(place, label, picture, wrap) {
     var house = document.createElement('div');
-    house.className = 'house house-' + place;
+    house.className = 'house house-' + place + (wrap ? ' house-wrap' : '');
     house.setAttribute('data-place', place);
-    house.setAttribute('aria-label', label);
+    if (wrap) {
+      house.setAttribute('data-wrap', '1');
+      house.setAttribute('aria-hidden', 'true');
+    } else {
+      house.setAttribute('aria-label', label);
+    }
     var up = document.createElement('div');
     up.className = 'house-up';
     up.appendChild(picture);
     house.appendChild(up);
     return house;
   }
-  function makeLamp(place, left, top) {
-    var lamp = document.createElement('i');
-    lamp.setAttribute('data-lamp', place);
-    lamp.className = 'lamp';
-    lamp.style.left = left;
-    lamp.style.top = top;
-    return lamp;
+  function splitEarth() {
+    var svg = svgFrom(earthPlanet().svg);
+    var NS = 'http://www.w3.org/2000/svg';
+    var g = svg.querySelector('g');
+    var slide = document.createElementNS(NS, 'svg');
+    slide.setAttribute('xmlns', NS);
+    slide.setAttribute('viewBox', '-100 0 200 100');
+    slide.setAttribute('preserveAspectRatio', 'none');
+    slide.setAttribute('class', 'earth-slide');
+    slide.setAttribute('aria-hidden', 'true');
+    var moving = [];
+    Array.prototype.forEach.call(g.children, function (child) {
+      if (child.getAttribute('data-ocean') || child.getAttribute('data-polar')) return;
+      moving.push(child);
+    });
+    var slideG = document.createElementNS(NS, 'g');
+    moving.forEach(function (child) { slideG.appendChild(child); });
+    var dup = slideG.cloneNode(true);
+    dup.setAttribute('transform', 'translate(-100 0)');
+    slide.appendChild(dup);
+    slide.appendChild(slideG);
+    var polar = svg.querySelector('[data-polar]');
+    var pin = document.createElementNS(NS, 'svg');
+    pin.setAttribute('viewBox', '0 0 100 100');
+    pin.setAttribute('class', 'polar-pin');
+    pin.setAttribute('aria-hidden', 'true');
+    if (polar) pin.appendChild(polar);
+    return { fixed: svg, slide: slide, pin: pin };
   }
   function makeNight() {
     var night = document.createElement('div');
@@ -1802,29 +1848,29 @@ html.land .join{grid-area:join;min-height:60px;margin-top:0;font-size:var(--body
     air.setAttribute('aria-hidden', 'true');
     var disk = document.createElement('span');
     disk.className = 'earth-disk is-glow';
+    var parts = splitEarth();
+    var fixed = document.createElement('span');
+    fixed.className = 'earth-fixed';
+    fixed.setAttribute('data-scene-earth', '1');
+    fixed.appendChild(parts.fixed);
     var turn = document.createElement('span');
     turn.className = 'earth-turn';
-    var art = document.createElement('span');
-    art.className = 'earth-art';
-    art.setAttribute('data-scene-earth', '1');
-    art.appendChild(svgFrom(earthPlanet().svg));
-    turn.appendChild(art);
-    turn.appendChild(makeHouse('seattle', 'Seattle house', seattleHouse()));
-    turn.appendChild(makeHouse('india', 'India house', indiaHouse()));
+    turn.appendChild(parts.slide);
+    var homes = document.createElement('span');
+    homes.className = 'house-track';
+    homes.setAttribute('aria-hidden', 'true');
+    homes.appendChild(makeHouse('seattle', 'Seattle house', seattleHouse()));
+    homes.appendChild(makeHouse('india', 'India house', indiaHouse()));
+    homes.appendChild(makeHouse('india', 'India house', indiaHouse(), true));
     var day = document.createElement('span');
     day.className = 'dayglow';
     day.setAttribute('data-day', '1');
-    var lamps = document.createElement('span');
-    lamps.className = 'lamp-turn';
-    lamps.setAttribute('aria-hidden', 'true');
-    lamps.appendChild(makeLamp('seattle', '24.3%', '52.2%'));
-    lamps.appendChild(makeLamp('seattle', '30.4%', '52.2%'));
-    lamps.appendChild(makeLamp('india', '67.2%', '52.8%'));
-    lamps.appendChild(makeLamp('india', '74.5%', '52.8%'));
+    disk.appendChild(fixed);
     disk.appendChild(turn);
+    disk.appendChild(parts.pin);
     disk.appendChild(day);
     disk.appendChild(makeNight());
-    disk.appendChild(lamps);
+    disk.appendChild(homes);
     hit.appendChild(air);
     hit.appendChild(disk);
     var sun = document.createElement('div');

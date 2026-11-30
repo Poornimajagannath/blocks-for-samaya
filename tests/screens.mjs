@@ -366,23 +366,46 @@ async function earthGeometry(page) {
       if (deg < 0) deg += 360;
       return deg;
     }
-    function midX(el) {
-      const rect = el.getBoundingClientRect();
-      return (rect.left + rect.right) / 2;
+    function translateX(el) {
+      const t = getComputedStyle(el).transform;
+      if (!t || t === 'none') return 0;
+      const matched = t.match(/matrix3d\(([^)]+)\)/) || t.match(/matrix\(([^)]+)\)/);
+      const raw = matched[1].split(',').map(Number);
+      return matched[0].indexOf('matrix3d') === 0 ? raw[12] : raw[4];
+    }
+    function midX(selector) {
+      const els = document.querySelectorAll(selector);
+      let best = null;
+      let bestOverlap = -Infinity;
+      els.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        const overlap = Math.min(rect.right, disk.right) - Math.max(rect.left, disk.left);
+        if (overlap > bestOverlap) {
+          bestOverlap = overlap;
+          best = rect;
+        }
+      });
+      return (best.left + best.right) / 2;
     }
     const turn = document.querySelector('.earth-turn');
     const disk = document.querySelector('.earth-disk').getBoundingClientRect();
     const shade = document.querySelector('[data-shade]').getBoundingClientRect();
     const moon = document.querySelector('[data-moon]').getBoundingClientRect();
+    const polar = document.querySelector('[data-polar]').getBoundingClientRect();
     const mid = (disk.left + disk.right) / 2;
     const midY = (disk.top + disk.bottom) / 2;
     return {
       step: document.getElementById('earth-scene').getAttribute('data-step'),
       deg: rotation(turn),
+      tx: translateX(turn),
+      diskW: disk.width,
       dur: getComputedStyle(turn).transitionDuration.split(',')[0].trim(),
       prop: getComputedStyle(turn).transitionProperty,
-      seaX: midX(document.querySelector('[data-place="seattle"]')),
-      indiaX: midX(document.querySelector('[data-place="india"]')),
+      seaX: midX('[data-place="seattle"]'),
+      indiaX: midX('[data-place="india"]'),
+      polarY: (polar.top + polar.bottom) / 2,
+      diskMidY: midY,
+      houseRot: rotation(document.querySelector('.house-up')),
       mid,
       shadeLeft: shade.left,
       shadeRight: shade.right,
@@ -466,6 +489,25 @@ async function assertNoSkyWords(page, label) {
   assert(await page.locator('#where-earth').count() === 0, label + ' still shows the scene button');
 }
 
+async function assertLightsInside(page, label) {
+  const bad = await page.evaluate(() => {
+    const problems = [];
+    document.querySelectorAll('[data-place]').forEach((house) => {
+      const box = house.getBoundingClientRect();
+      house.querySelectorAll('[data-lamp]').forEach((lamp) => {
+        const rect = lamp.getBoundingClientRect();
+        const cx = (rect.left + rect.right) / 2;
+        const cy = (rect.top + rect.bottom) / 2;
+        if (cx < box.left - 1 || cx > box.right + 1 || cy < box.top - 1 || cy > box.bottom + 1) {
+          problems.push(house.getAttribute('data-place'));
+        }
+      });
+    });
+    return problems;
+  });
+  assert(bad.length === 0, label + ' window lights are outside the house: ' + bad.join(', '));
+}
+
 async function lampGlow(page) {
   return page.evaluate(() => ({
     sea: parseFloat(getComputedStyle(document.querySelector('[data-lamp="seattle"]')).opacity),
@@ -494,6 +536,9 @@ async function assertEarthScene(page, viewport, reqs) {
   assert(start.glow, 'earth does not glow');
   assert(start.seaX < start.mid - 2, 'seattle did not start on the day side');
   assert(start.indiaX > start.mid + 2, 'india did not start opposite seattle');
+  assert(start.polarY > start.diskMidY + 2, 'polar cap is not on the bottom');
+  assert(start.houseRot < 8, 'houses are not upright, ' + start.houseRot);
+  await assertLightsInside(page, 'day');
   assert(start.moonAngle < -15 && start.moonAngle > -55, 'moon did not start on the upper arc, angle ' + start.moonAngle);
   assert(angDist(start.armDeg, 326) < 16, 'moon arm ' + start.armDeg);
   assert(parseFloat(start.dur) === 0, 'reduced motion still spins (' + start.dur + ')');
@@ -506,7 +551,7 @@ async function assertEarthScene(page, viewport, reqs) {
   await assertFullyShown(page, '[data-sun]', 'sun');
   await assertFullyShown(page, '.earth-disk', 'earth');
   await assertFullyShown(page, '[data-place="seattle"]', 'seattle house');
-  await assertFullyShown(page, '[data-place="india"]', 'india house');
+  await assertFullyShown(page, '[data-place="india"]:not([data-wrap])', 'india house');
   await assertFullyShown(page, '[data-moon]', 'moon');
   await audit(page, 'earth step 1');
   await assertSceneType(page, 'earth step 1');
@@ -516,12 +561,17 @@ async function assertEarthScene(page, viewport, reqs) {
   await page.locator('[data-earth-hit]').click();
   const turned = await earthGeometry(page);
   assert(turned.step === '2', 'turn step ' + turned.step);
-  assert(Math.abs(turned.deg - 180) < 8, 'earth transform is ' + turned.deg);
+  assert(turned.deg < 8 || turned.deg > 352, 'earth flipped over, deg ' + turned.deg);
+  assert(turned.tx > turned.diskW * 0.4, 'earth did not slide on its axis, tx ' + turned.tx);
   assert(parseFloat(turned.dur) === 0, 'reduced motion spin duration ' + turned.dur);
   assert(turned.seaX > turned.mid + 2, 'seattle ' + turned.seaX + ' is not in the shaded half past ' + turned.mid);
   assert(turned.seaX >= turned.shadeLeft - 1 && turned.seaX <= turned.shadeRight + 1, 'seattle is outside the shade box');
   assert(turned.shadeMid > turned.mid, 'shade is not the right half');
   assert(turned.indiaX < turned.mid - 2, 'india did not move into the light');
+  assert(turned.polarY > turned.diskMidY + 2, 'polar cap left the bottom');
+  assert(Math.abs(turned.polarY - start.polarY) < 6, 'polar cap moved');
+  assert(turned.houseRot < 8, 'houses flipped, ' + turned.houseRot);
+  await assertLightsInside(page, 'night');
   const nightLamps = await lampGlow(page);
   assert(nightLamps.sea > 0.8 && nightLamps.india < 0.4, 'seattle windows stayed dark ' + JSON.stringify(nightLamps));
   await assertNoSkyWords(page, 'night');
@@ -588,24 +638,27 @@ async function assertSpinPlays(browser) {
       const matched = t.match(/matrix3d\(([^)]+)\)/) || t.match(/matrix\(([^)]+)\)/);
       if (!matched) return false;
       const raw = matched[1].split(',').map(Number);
-      let deg = Math.atan2(raw[1], raw[0]) * 180 / Math.PI;
-      if (deg < 0) deg += 360;
-      return deg > 8 && deg < 170;
+      const tx = matched[0].indexOf('matrix3d') === 0 ? raw[12] : raw[4];
+      const width = document.querySelector('.earth-disk').getBoundingClientRect().width;
+      const deg = Math.atan2(raw[1], raw[0]) * 180 / Math.PI;
+      return Math.abs(deg) < 8 && tx > width * 0.04 && tx < width * 0.48;
     }, null, { timeout: 2000 });
     await page.waitForFunction(() => {
       const t = getComputedStyle(document.querySelector('.earth-turn')).transform;
       const matched = t.match(/matrix3d\(([^)]+)\)/) || t.match(/matrix\(([^)]+)\)/);
       const raw = matched[1].split(',').map(Number);
-      let deg = Math.atan2(raw[1], raw[0]) * 180 / Math.PI;
-      if (deg < 0) deg += 360;
+      const tx = matched[0].indexOf('matrix3d') === 0 ? raw[12] : raw[4];
       const disk = document.querySelector('.earth-disk').getBoundingClientRect();
       const sea = document.querySelector('[data-place="seattle"]').getBoundingClientRect();
+      const polar = document.querySelector('[data-polar]').getBoundingClientRect();
       const mid = (disk.left + disk.right) / 2;
       const seaX = (sea.left + sea.right) / 2;
-      return Math.abs(deg - 180) < 8 && seaX > mid + 2;
+      const polarY = (polar.top + polar.bottom) / 2;
+      const midY = (disk.top + disk.bottom) / 2;
+      return tx > disk.width * 0.45 && seaX > mid + 2 && polarY > midY + 2;
     }, null, { timeout: 5000 });
     assert(errors.length === 0, 'spin errors\n' + errors.join('\n'));
-    console.log('earth spin: 3s transform, then seattle is in the shade');
+    console.log('earth spin: 3s sideways transform, polar cap stays down, seattle in the shade');
   } finally {
     await page.close();
   }
