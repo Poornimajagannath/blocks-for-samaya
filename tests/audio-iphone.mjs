@@ -8,7 +8,7 @@
  *   node tests/audio-iphone.mjs
  */
 import { createServer } from 'node:http';
-import { readdir, readFile } from 'node:fs/promises';
+import { readdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { webkit, devices } from 'playwright';
@@ -140,19 +140,44 @@ async function arm(page) {
   });
 }
 
-async function openPhone(browser) {
+const SCENE_NAMES = ['earth-we-live.mp3', 'day-night-ajji.mp3', 'moon-goes-around.mp3', 'try-flashlight.mp3'];
+const SCENE_LINES = ['We live on Earth.', 'Day and night.', 'The Moon goes around.', 'Try a flashlight and a ball.'];
+
+function ignoreScene404(errors) {
+  return errors.filter((msg) => {
+    if (/earth-we-live|day-night-ajji|moon-goes-around|try-flashlight/.test(msg) && /404/.test(msg)) return false;
+    if (/Failed to load resource/i.test(msg) && /404/.test(msg)) return false;
+    return true;
+  });
+}
+
+async function openPhone(browser, beforeGoto) {
   const extra = await browser.newPage({ ...iphone });
   const errors = [];
   extra.on('pageerror', (err) => errors.push(err.message));
   extra.on('console', (msg) => {
-    if (msg.type() === 'error') errors.push(msg.text());
+    if (msg.type() !== 'error') return;
+    const text = msg.text();
+    if (/Failed to load resource/i.test(text) && /404/.test(text)) return;
+    errors.push(text);
   });
   extra.on('response', (res) => {
-    if (res.status() >= 400) errors.push(res.status() + ' ' + res.url());
+    if (res.status() < 400) return;
+    if (res.status() === 404 && /earth-we-live|day-night-ajji|moon-goes-around|try-flashlight/.test(res.url())) return;
+    errors.push(res.status() + ' ' + res.url());
   });
   await arm(extra);
+  if (beforeGoto) await beforeGoto(extra);
   await extra.goto(base, { waitUntil: 'load' });
   return { extra, errors };
+}
+
+async function reachEight(page) {
+  assert(await page.locator('#where-earth').count() === 0, 'scene button before counting');
+  assert(await page.locator('#earth-scene').count() === 0, 'scene open before counting');
+  for (let n = 0; n < 7; n++) await page.locator('#add-one').click();
+  assert((await page.locator('#numeral').textContent()) === '8', 'scene test did not reach 8');
+  assert(await page.locator('#where-earth').count() === 1, 'scene button missing at 8');
 }
 
 async function checkCancelGap() {
@@ -372,6 +397,94 @@ async function checkToddlerStress() {
   }
 }
 
+async function checkSceneMissing() {
+  const browser = await webkit.launch({ headless: true });
+  const { extra, errors } = await openPhone(browser, async (page) => {
+    for (const name of SCENE_NAMES) {
+      await page.route('**/voice/' + name, (route) => route.fulfill({ status: 404, body: '' }));
+    }
+  });
+  try {
+    await reachEight(extra);
+    const before = await extra.evaluate(() => window.__speaks.slice());
+    await extra.locator('#where-earth').click();
+    await extra.waitForFunction(() => document.getElementById('said').textContent === "Amma hasn't recorded this one yet");
+    assert(await extra.locator('#earth-scene [data-scene-earth]').count() === 1, 'missing clip hid the earth');
+    assert(await extra.locator('[data-sun]').count() === 1, 'missing clip hid the sun');
+    assert(await extra.locator('[data-place="seattle"]').count() === 1, 'missing clip hid Seattle');
+    await extra.locator('#scene-next').click();
+    await extra.locator('#scene-next').click();
+    await extra.locator('#scene-next').click();
+    await extra.waitForFunction(() => {
+      const card = document.getElementById('final-card');
+      return card && getComputedStyle(card).display !== 'none';
+    });
+    const after = await extra.evaluate(() => ({
+      speaks: window.__speaks.slice(),
+      said: document.getElementById('said').textContent,
+      step: document.getElementById('earth-scene').getAttribute('data-step'),
+    }));
+    assert(after.speaks.length === before.length, 'missing scene clip used a robot voice: ' + after.speaks.join(' | '));
+    assert(!after.speaks.some((text) => SCENE_LINES.indexOf(text) !== -1), 'scene line was spoken: ' + after.speaks.join(' | '));
+    assert(after.said === "Amma hasn't recorded this one yet", 'said ' + after.said);
+    assert(after.step === '4', 'card step ' + after.step);
+    assert(await extra.locator('#final-card [data-flashlight]').count() === 1, 'flashlight hid when the clip was missing');
+    assert(await extra.locator('#final-card [data-ball]').count() === 1, 'ball hid when the clip was missing');
+    assert(ignoreScene404(errors).length === 0, 'missing errors ' + errors.join('\n'));
+    console.log('missing scene clip: picture stays, no robot voice');
+  } finally {
+    await extra.close();
+    await browser.close();
+  }
+}
+
+async function checkSceneRapid() {
+  const browser = await webkit.launch({ headless: true });
+  const seed = await readFile(join(root, 'voice/and-7-1-8.mp3'));
+  const longPath = '/tmp/scene-long-test.mp3';
+  await writeFile(longPath, Buffer.concat(Array.from({ length: 8 }, () => seed)));
+  const { extra, errors } = await openPhone(browser, async (page) => {
+    for (const name of SCENE_NAMES) {
+      await page.route('**/voice/' + name, (route) => route.fulfill({
+        path: longPath,
+        contentType: 'audio/mpeg',
+      }));
+    }
+  });
+  try {
+    await reachEight(extra);
+    await extra.evaluate(() => {
+      window.__maxAudible = 0;
+      window.__audiblePairs = [];
+    });
+    await extra.locator('#where-earth').click({ force: true });
+    await extra.evaluate(() => {
+      const btn = document.getElementById('scene-next');
+      btn.click();
+      btn.click();
+      btn.click();
+    });
+    await extra.waitForFunction(() => window.__plays.some((item) => item.line === 'Try a flashlight and a ball.' && item.settled !== 'pending'));
+    await extra.waitForTimeout(120);
+    const heard = await extra.evaluate((lines) => ({
+      max: window.__maxAudible,
+      pairs: window.__audiblePairs.slice(),
+      speaks: window.__speaks.slice(),
+      plays: window.__plays.filter((item) => lines.indexOf(item.line) !== -1 && !item.muted),
+    }), SCENE_LINES);
+    assert(heard.plays.length >= 3, 'rapid scene taps did not start clips ' + JSON.stringify(heard.plays));
+    assert(heard.plays.some((item) => item.during && item.settled === 'ok'), 'no scene clip played inside a tap');
+    assert(heard.max <= 1, 'scene clips overlapped ' + JSON.stringify(heard.pairs));
+    assert(!heard.speaks.some((text) => SCENE_LINES.indexOf(text) !== -1), 'rapid scene used speech ' + heard.speaks.join(' | '));
+    assert(ignoreScene404(errors).length === 0, 'rapid scene errors ' + errors.join('\n'));
+    console.log('scene rapid taps: max audible ' + heard.max + ', clips ' + heard.plays.length);
+  } finally {
+    await unlink(longPath).catch(() => {});
+    await extra.close();
+    await browser.close();
+  }
+}
+
 const TEXT_EXT = new Set(['.html', '.md', '.mjs', '.js', '.css', '.json', '.txt', '.svg']);
 async function walkFiles(dir, out) {
   const entries = await readdir(dir, { withFileTypes: true });
@@ -452,6 +565,14 @@ try {
   armed.forEach((src) => {
     assert(allowedCold.has(src.split('/').pop()), 'armed unexpected clip ' + src);
   });
+  const firstResources = await page.evaluate(() => performance.getEntriesByType('resource').map((entry) => entry.name));
+  SCENE_NAMES.forEach((name) => {
+    assert(!coldMp3s.some((path) => path.endsWith(name)), 'first page load fetched ' + name);
+    assert(!armed.some((src) => src.endsWith(name)), 'first page load armed ' + name);
+    assert(!firstResources.some((url) => url.indexOf(name) !== -1), 'first page load resource ' + name);
+    assert(indexHtml.includes('voice/' + name), 'scene clip path missing from the page: ' + name);
+  });
+  assert(await page.locator('audio[data-scene-asset]').count() === 0, 'scene audio was created on first load');
   assert(await page.locator('audio[data-line]').count() === 33, 'clip elements missing before the tap');
 
   await page.locator('#blocks .cube').click();
@@ -539,10 +660,16 @@ try {
       try { el.pause(); } catch (err) {}
     });
   });
+  SCENE_NAMES.forEach((name) => {
+    assert(!mp3Requests.some((path) => path.endsWith(name)), 'scene asset fetched before the scene: ' + name);
+  });
+  assert(await page.locator('#earth-scene').count() === 0, 'earth scene opened during counting');
   await checkCancelGap();
   await checkKannadaFallback();
   await checkRapidPlanets();
   await checkToddlerStress();
+  await checkSceneMissing();
+  await checkSceneRapid();
   console.log('audio iphone passed');
 } catch (err) {
   console.error('audio iphone failed');

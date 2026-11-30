@@ -121,7 +121,7 @@ async function audit(page, label) {
     }
     const problems = [];
     const nodes = [];
-    const selectors = ['#numeral', '#kannada', '#en', '#said', '#back', '#next', '#world-text', '.planet-art', '.planet-name', '#add-one', '.rocket', '.token', '.join', '.fact-num', '.fact-line', '.and'];
+    const selectors = ['#numeral', '#kannada', '#en', '#said', '#back', '#next', '#world-text', '.planet-art', '.planet-name', '#add-one', '.rocket', '.token', '.join', '.fact-num', '.fact-line', '.and', '#where-earth', '.done-word'];
     selectors.forEach((sel) => {
       document.querySelectorAll(sel).forEach((el, index) => {
         if (!shown(el)) return;
@@ -161,7 +161,7 @@ async function assertTypeLock(page, label) {
       const rect = el.getBoundingClientRect();
       return rect.width > 0.5 && rect.height > 0.5;
     }
-    const selectors = ['#numeral', '#kannada', '#en', '#said', '#back', '#next', '#world-text', '.planet-name', '#add-one', '.join', '.fact-num', '.fact-line', '.and'];
+    const selectors = ['#numeral', '#kannada', '#en', '#said', '#back', '#next', '#world-text', '.planet-name', '#add-one', '.join', '.fact-num', '.fact-line', '.and', '#where-earth', '.done-word'];
     const sizes = new Set();
     const small = [];
     selectors.forEach((sel) => {
@@ -209,9 +209,13 @@ async function assertCounting(page, n) {
     assert(await page.locator('#add-one').getAttribute('aria-label') === 'Add one', 'add control on ' + n);
     assert((await page.locator('#add-one').textContent()) === '+', 'add control is not + on ' + n);
     assert(await page.locator('button', { hasText: /^\+$/ }).count() === 1, 'more than one add control');
+    assert(await page.locator('#where-earth').count() === 0, 'Where is Earth is reachable before 8, on ' + n);
+    assert(await page.locator('#earth-scene').count() === 0, 'earth scene is open before 8, on ' + n);
   } else {
     assert(await page.locator('#add-one').count() === 0, 'screen 8 still offers another planet');
     assert(await page.locator('button', { hasText: /^\+$/ }).count() === 0, 'a plus control is still on screen 8');
+    assert((await page.locator('#where-earth').textContent()) === 'Where is Earth?', 'count 8 does not offer Where is Earth');
+    assert(await page.locator('#earth-scene').count() === 0, 'earth scene opened before it was chosen');
   }
   const seen = await page.locator('#blocks .cube').evaluateAll((els) => els.map((el) => ({
     id: el.getAttribute('data-planet'),
@@ -328,6 +332,8 @@ async function assertFact(page, total, expected) {
 
 async function assertTogether(page, facts) {
   assert((await page.locator('#numeral').textContent()) === 'Together', 'together title');
+  assert(await page.locator('#where-earth').count() === 0, 'Where is Earth is reachable from together');
+  assert(await page.locator('#earth-scene').count() === 0, 'earth scene is open on together');
   assert(await page.locator('#blocks').count() === 0, 'planets leaked onto together');
   assert(await page.locator('#next').getAttribute('aria-label') === 'Again', 'reset control');
   assert(await page.locator('#add-one').count() === 0, 'add control is on the addition screen');
@@ -343,9 +349,258 @@ async function assertTogether(page, facts) {
   await assertTypeLock(page, 'together ' + facts[4].line + ' / ' + facts[5].line);
 }
 
-async function walk(page, takeShots) {
+const SCENE_FILE = /\/voice\/(earth-we-live|day-night-ajji|moon-goes-around|try-flashlight)\.mp3/;
+
+function sceneUrls(reqs) {
+  return reqs.filter((url) => SCENE_FILE.test(url));
+}
+
+async function earthGeometry(page) {
+  return page.evaluate(() => {
+    function rotation(el) {
+      const t = getComputedStyle(el).transform;
+      if (!t || t === 'none') return 0;
+      const matched = t.match(/matrix3d\(([^)]+)\)/) || t.match(/matrix\(([^)]+)\)/);
+      const raw = matched[1].split(',').map(Number);
+      let deg = Math.atan2(raw[1], raw[0]) * 180 / Math.PI;
+      if (deg < 0) deg += 360;
+      return deg;
+    }
+    function midX(el) {
+      const rect = el.getBoundingClientRect();
+      return (rect.left + rect.right) / 2;
+    }
+    const turn = document.querySelector('.earth-turn');
+    const disk = document.querySelector('.earth-disk').getBoundingClientRect();
+    const shade = document.querySelector('[data-shade]').getBoundingClientRect();
+    const moon = document.querySelector('[data-moon]').getBoundingClientRect();
+    const mid = (disk.left + disk.right) / 2;
+    const midY = (disk.top + disk.bottom) / 2;
+    return {
+      step: document.getElementById('earth-scene').getAttribute('data-step'),
+      deg: rotation(turn),
+      dur: getComputedStyle(turn).transitionDuration.split(',')[0].trim(),
+      prop: getComputedStyle(turn).transitionProperty,
+      seaX: midX(document.querySelector('[data-place="seattle"]')),
+      indiaX: midX(document.querySelector('[data-place="india"]')),
+      mid,
+      shadeLeft: shade.left,
+      shadeRight: shade.right,
+      shadeMid: (shade.left + shade.right) / 2,
+      moonAngle: Math.atan2((moon.top + moon.bottom) / 2 - midY, (moon.left + moon.right) / 2 - mid) * 180 / Math.PI,
+      armDeg: rotation(document.querySelector('[data-moon-arm]')),
+      faceDeg: rotation(document.querySelector('[data-moon-face]')),
+      glow: getComputedStyle(document.querySelector('.earth-disk')).boxShadow !== 'none',
+    };
+  });
+}
+
+async function assertSceneType(page, label) {
+  const info = await page.evaluate(() => {
+    function shown(el) {
+      const style = getComputedStyle(el);
+      if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) return false;
+      const rect = el.getBoundingClientRect();
+      return rect.width > 0.5 && rect.height > 0.5;
+    }
+    const bad = [];
+    const fonts = new Set();
+    document.querySelectorAll('body *').forEach((el) => {
+      if (el.children.length) return;
+      if (!shown(el)) return;
+      const text = (el.textContent || '').trim();
+      if (!text) return;
+      const size = Math.round(parseFloat(getComputedStyle(el).fontSize));
+      fonts.add(getComputedStyle(el).fontFamily);
+      if (size !== 16 && size !== 20 && size !== 32) bad.push('"' + text.slice(0, 48) + '" ' + size + 'px');
+    });
+    return { bad, fonts: [...fonts] };
+  });
+  assert(info.bad.length === 0, label + ' text sizes: ' + info.bad.join(', '));
+  assert(info.fonts.length <= 2, label + ' fonts: ' + info.fonts.join(' | '));
+}
+
+async function assertFullyShown(page, selector, label) {
+  const problem = await page.locator(selector).evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    if (rect.width < 8 || rect.height < 8) return 'too small';
+    let left = rect.left;
+    let top = rect.top;
+    let right = rect.right;
+    let bottom = rect.bottom;
+    let node = el.parentElement;
+    const clips = (value) => value === 'hidden' || value === 'auto' || value === 'scroll' || value === 'clip';
+    while (node) {
+      const style = getComputedStyle(node);
+      const box = node.getBoundingClientRect();
+      if (clips(style.overflowX)) {
+        left = Math.max(left, box.left);
+        right = Math.min(right, box.right);
+      }
+      if (clips(style.overflowY)) {
+        top = Math.max(top, box.top);
+        bottom = Math.min(bottom, box.bottom);
+      }
+      node = node.parentElement;
+    }
+    left = Math.max(0, left);
+    top = Math.max(0, top);
+    right = Math.min(window.innerWidth, right);
+    bottom = Math.min(window.innerHeight, bottom);
+    if (right - left < rect.width - 1 || bottom - top < rect.height - 1) return 'clipped';
+    return '';
+  });
+  assert(!problem, label + ' is ' + problem);
+}
+
+async function assertEarthScene(page, viewport, reqs) {
+  assert(sceneUrls(reqs).length === 0, 'scene assets fetched before the scene: ' + sceneUrls(reqs).join(', '));
+  assert(await page.locator('#where-earth').count() === 0, 'Where is Earth is showing before count 8');
+  for (let n = 0; n < 5; n++) await page.locator('#add-one').click();
+  await assertCounting(page, 8);
+  assert(sceneUrls(reqs).length === 0, 'counting fetched a scene asset');
+  await page.locator('#where-earth').click();
+  await page.waitForFunction(() => {
+    const text = document.getElementById('said').textContent;
+    return text === "Amma hasn't recorded this one yet" || text === 'We live on Earth.';
+  });
+  assert(await page.locator('#earth-scene').getAttribute('data-step') === '1', 'scene did not open on the first step');
+  assert(await page.locator('#blocks').count() === 0, 'counting tower stayed on the earth scene');
+  assert(sceneUrls(reqs).length > 0, 'opening the scene did not load its voice');
+  const earthPath = await page.locator('#earth-scene [data-continent]').first().getAttribute('d');
+  assert(earthPath && earthPath.indexOf('M30 30') === 0, 'scene earth does not match the counting earth');
+  assert(await page.locator('#earth-scene [data-ocean]').count() === 1, 'scene earth lost its ocean');
+  assert(await page.locator('#earth-scene [data-face]').count() === 0, 'a face is on the earth scene');
+  assert(await page.locator('[data-sun]').count() === 1, 'sun missing');
+  assert(await page.locator('[data-moon] [data-lit="left"]').count() === 1, 'moon lit half missing');
+  const visible = (await page.locator('#earth-scene').innerText()) || '';
+  assert(!/seattle|india|flag/i.test(visible), 'houses are labeled with words: ' + visible);
+  const start = await earthGeometry(page);
+  assert(start.glow, 'earth does not glow');
+  assert(start.seaX < start.mid - 2, 'seattle did not start on the day side');
+  assert(start.indiaX > start.mid + 2, 'india did not start opposite seattle');
+  assert(Math.abs(start.moonAngle) < 25, 'moon did not start beside the earth, angle ' + start.moonAngle);
+  assert(parseFloat(start.dur) === 0, 'reduced motion still spins (' + start.dur + ')');
+  await assertFullyShown(page, '[data-sun]', 'sun');
+  await assertFullyShown(page, '.earth-disk', 'earth');
+  await assertFullyShown(page, '[data-place="seattle"]', 'seattle house');
+  await assertFullyShown(page, '[data-place="india"]', 'india house');
+  await assertFullyShown(page, '[data-moon]', 'moon');
+  await audit(page, 'earth step 1');
+  await assertSceneType(page, 'earth step 1');
+  if (viewport.width === 320 || viewport.width === 390) {
+    await page.screenshot({ path: join(shots, 'where-earth-' + viewport.width + '.png') });
+  }
+
+  await page.locator('#scene-next').click();
+  const turned = await earthGeometry(page);
+  assert(turned.step === '2', 'turn step ' + turned.step);
+  assert(Math.abs(turned.deg - 180) < 8, 'earth transform is ' + turned.deg);
+  assert(parseFloat(turned.dur) === 0, 'reduced motion spin duration ' + turned.dur);
+  assert(turned.seaX > turned.mid + 2, 'seattle ' + turned.seaX + ' is not in the shaded half past ' + turned.mid);
+  assert(turned.seaX >= turned.shadeLeft - 1 && turned.seaX <= turned.shadeRight + 1, 'seattle is outside the shade box');
+  assert(turned.shadeMid > turned.mid, 'shade is not the right half');
+  assert(turned.indiaX < turned.mid - 2, 'india did not move into the light');
+  await audit(page, 'earth step 2');
+  await assertSceneType(page, 'earth step 2');
+
+  await page.locator('#scene-next').click();
+  const moved = await earthGeometry(page);
+  assert(moved.step === '3', 'moon step ' + moved.step);
+  assert(moved.moonAngle > 65 && moved.moonAngle < 115, 'moon angle ' + moved.moonAngle);
+  assert(Math.abs(moved.armDeg - 90) < 12, 'moon arm ' + moved.armDeg);
+  const face = moved.faceDeg > 180 ? moved.faceDeg - 360 : moved.faceDeg;
+  assert(Math.abs(face + 90) < 12, 'moon face ' + moved.faceDeg);
+
+  await page.locator('#scene-next').click();
+  await page.waitForFunction(() => document.getElementById('earth-scene').getAttribute('data-step') === '4');
+  assert(await page.locator('#final-card [data-flashlight]').count() === 1, 'flashlight missing');
+  assert(await page.locator('#final-card [data-ball]').count() === 1, 'ball missing');
+  assert(await page.locator('#earth-done').isHidden(), 'All done showed up with the card');
+  await audit(page, 'earth card');
+  await assertSceneType(page, 'earth card');
+  if (viewport.width === 320 || viewport.width === 390) {
+    await page.screenshot({ path: join(shots, 'where-earth-card-' + viewport.width + '.png') });
+  }
+  await page.evaluate(() => {
+    document.querySelectorAll('audio').forEach((el) => el.dispatchEvent(new Event('ended')));
+  });
+  await page.waitForTimeout(350);
+  assert(await page.locator('#earth-scene').getAttribute('data-step') === '4', 'the card advanced on its own');
+  await page.locator('#scene-next').click();
+  assert(await page.locator('#earth-scene').getAttribute('data-step') === '5', 'All done did not show');
+  assert((await page.locator('.done-word').textContent()) === 'All done', 'ending words');
+  assert(await page.locator('#scene-next').isHidden(), 'the scene still offers another tap');
+  assert(await page.locator('#next').isDisabled(), 'a next level is still available');
+  await page.locator('#earth-done').click({ force: true });
+  assert(await page.locator('#earth-scene').getAttribute('data-step') === '5', 'All done advanced');
+  await audit(page, 'all done');
+  await assertSceneType(page, 'all done');
+  await page.locator('#back').click();
+  await assertCounting(page, 8);
+  assert((await page.locator('#kannada').textContent()) === 'ಎಂಟು', 'kannada eight changed');
+  if (viewport.width === 390) console.log('where-earth: gated until 8, reduced motion jumps, seattle in shade');
+}
+
+async function assertSpinPlays(browser) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const errors = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  page.on('console', (msg) => {
+    if (msg.type() !== 'error') return;
+    const text = msg.text();
+    if (/Failed to load resource/i.test(text) && /404/.test(text)) return;
+    errors.push(text);
+  });
+  page.on('response', (res) => {
+    if (res.status() < 400) return;
+    if (res.status() === 404 && SCENE_FILE.test(res.url())) return;
+    errors.push(res.status() + ' ' + res.url());
+  });
+  try {
+    await page.goto(base, { waitUntil: 'load' });
+    for (let n = 0; n < 7; n++) await page.locator('#add-one').click();
+    await page.locator('#where-earth').click();
+    const before = await earthGeometry(page);
+    const seconds = before.dur.endsWith('ms') ? parseFloat(before.dur) / 1000 : parseFloat(before.dur);
+    assert(Math.abs(seconds - 3) < 0.05, 'spin duration ' + before.dur);
+    assert(before.prop.indexOf('transform') !== -1, 'spin is not a transform (' + before.prop + ')');
+    await page.locator('#scene-next').click({ force: true });
+    await page.waitForFunction(() => {
+      const turn = document.querySelector('.earth-turn');
+      const t = getComputedStyle(turn).transform;
+      const matched = t.match(/matrix3d\(([^)]+)\)/) || t.match(/matrix\(([^)]+)\)/);
+      if (!matched) return false;
+      const raw = matched[1].split(',').map(Number);
+      let deg = Math.atan2(raw[1], raw[0]) * 180 / Math.PI;
+      if (deg < 0) deg += 360;
+      return deg > 8 && deg < 170;
+    }, null, { timeout: 2000 });
+    await page.waitForFunction(() => {
+      const t = getComputedStyle(document.querySelector('.earth-turn')).transform;
+      const matched = t.match(/matrix3d\(([^)]+)\)/) || t.match(/matrix\(([^)]+)\)/);
+      const raw = matched[1].split(',').map(Number);
+      let deg = Math.atan2(raw[1], raw[0]) * 180 / Math.PI;
+      if (deg < 0) deg += 360;
+      const disk = document.querySelector('.earth-disk').getBoundingClientRect();
+      const sea = document.querySelector('[data-place="seattle"]').getBoundingClientRect();
+      const mid = (disk.left + disk.right) / 2;
+      const seaX = (sea.left + sea.right) / 2;
+      return Math.abs(deg - 180) < 8 && seaX > mid + 2;
+    }, null, { timeout: 5000 });
+    assert(errors.length === 0, 'spin errors\n' + errors.join('\n'));
+    console.log('earth spin: 3s transform, then seattle is in the shade');
+  } finally {
+    await page.close();
+  }
+}
+
+async function walk(page, viewport, reqs) {
+  const takeShots = viewport.shot;
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(base, { waitUntil: 'load' });
+  const coldScene = sceneUrls(reqs);
+  assert(coldScene.length === 0, 'first page load fetched scene assets: ' + coldScene.join(', '));
   await page.evaluate(() => document.fonts.ready);
   const fontReady = await page.evaluate(() => document.fonts.check('32px "Blocks Kannada"'));
   assert(fontReady, 'Kannada font did not load');
@@ -436,6 +691,7 @@ async function walk(page, takeShots) {
   await assertCounting(page, 4);
   await page.locator('#back').click();
   await assertCounting(page, 3);
+  await assertEarthScene(page, viewport, reqs);
 }
 
 await mkdir(shots, { recursive: true });
@@ -450,13 +706,20 @@ try {
     const errors = [];
     page.on('pageerror', (err) => errors.push(err.message));
     page.on('console', (msg) => {
-      if (msg.type() === 'error') errors.push(msg.text());
+      if (msg.type() !== 'error') return;
+      const text = msg.text();
+      if (/Failed to load resource/i.test(text) && /404/.test(text)) return;
+      errors.push(text);
     });
     page.on('response', (res) => {
-      if (res.status() >= 400) errors.push(res.status() + ' ' + res.url());
+      if (res.status() < 400) return;
+      if (res.status() === 404 && SCENE_FILE.test(res.url())) return;
+      errors.push(res.status() + ' ' + res.url());
     });
+    const reqs = [];
+    page.on('request', (req) => reqs.push(req.url()));
     try {
-      await walk(page, viewport.shot);
+      await walk(page, viewport, reqs);
       assert(errors.length === 0, 'errors\n' + errors.join('\n'));
       console.log('screens ' + viewport.name + ' passed');
     } catch (err) {
@@ -466,6 +729,11 @@ try {
     } finally {
       await page.close();
     }
+  }
+  try {
+    await assertSpinPlays(browser);
+  } catch (err) {
+    failures.push('spin: ' + err.message);
   }
 } finally {
   await browser.close();
