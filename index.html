@@ -398,7 +398,7 @@ body{
   font-size:var(--title);
   font-weight:800;
 }
-.chev:focus-visible,.ghost:focus-visible,.join:focus-visible,.token:focus-visible,.cube:focus-visible,.where-earth:focus-visible,.scene-next:focus-visible{
+.chev:focus-visible,.ghost:focus-visible,.join:focus-visible,.token:focus-visible,.cube:focus-visible,.where-earth:focus-visible,.earth-hit:focus-visible,.moon:focus-visible{
   outline:3px solid var(--gold);
   outline-offset:3px;
 }
@@ -439,175 +439,229 @@ html.land.has-earth .foot{padding-top:2px;padding-bottom:0}
 }
 .where-earth:active{transform:scale(0.97)}
 html.land .where-earth{padding:2px 8px}
-html.in-earth .kannada{display:none}
-html.in-earth #back{font-size:20px}
-html.in-earth #next{
-  width:0;
-  min-width:0;
-  padding:0;
-  border-width:0;
-  overflow:hidden;
+html.in-earth .bar{
+  position:absolute;
+  z-index:8;
+  top:max(8px, env(safe-area-inset-top));
+  left:max(12px, env(safe-area-inset-left));
+  width:auto;
+  display:block;
+  pointer-events:none;
 }
-html.in-earth .numeral.is-scene-title{
+html.in-earth #back{
+  pointer-events:auto;
   font-size:20px;
-  line-height:1.15;
-  padding-top:4px;
-  white-space:normal;
 }
-html.land.in-earth .numeral.is-scene-title{padding-top:0;font-size:20px}
+html.in-earth .lock,
+html.in-earth #next,
+html.in-earth .said,
+html.in-earth #foot{display:none}
+html.in-earth .app,
+html.in-earth #stage{overflow:visible}
 .earth-scene{
   flex:1;
   min-height:0;
   width:100%;
-  display:flex;
-  flex-direction:column;
+  position:relative;
 }
-.scene-next{
-  flex:1;
-  min-width:0;
-  min-height:0;
-  width:100%;
-  margin:0;
+.cosmos,.final-card{position:absolute;inset:0}
+.sun{
+  position:absolute;
+  left:max(8px, 2vw);
+  top:46%;
+  width:min(86px, 20vw);
+  height:min(86px, 20vw);
+  transform:translateY(-50%);
+  z-index:3;
+  pointer-events:none;
+}
+.sun::before{
+  content:"";
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:340%;
+  height:340%;
+  transform:translate(-50%,-50%);
+  background:radial-gradient(circle, rgba(255,236,190,.78) 0%, rgba(228,197,106,.32) 26%, rgba(228,197,106,0) 68%);
+  z-index:-1;
+}
+.sun svg,.moon-face svg,.house-svg{width:100%;height:100%;display:block}
+.earth-hit{
+  position:absolute;
+  left:50%;
+  top:52%;
+  width:min(65vw, 58vh);
+  height:min(65vw, 58vh);
+  transform:translate(-50%,-50%);
   padding:0;
   border:0;
-  border-radius:0;
+  border-radius:50%;
   background:transparent;
-  color:inherit;
-  font:inherit;
-  display:flex;
-  align-items:center;
-  justify-content:center;
+  z-index:2;
   touch-action:manipulation;
   -webkit-appearance:none;
   appearance:none;
 }
-.orbit{
-  position:relative;
-  width:86%;
-  aspect-ratio:1;
-  max-height:100%;
-}
-@supports (width:1cqw){
-  .scene-next{container-type:size}
-  .orbit{width:min(100cqw,100cqh);max-height:none}
-}
-.sun{
+.earth-hit:active .earth-disk{transform:scale(0.985)}
+.earth-air{
   position:absolute;
-  left:0;
-  top:50%;
-  width:16%;
-  height:16%;
-  transform:translateY(-50%);
-  z-index:2;
-  filter:drop-shadow(0 0 8px rgba(228,197,106,.85));
+  inset:-5%;
+  border-radius:50%;
+  pointer-events:none;
+  background:radial-gradient(circle, rgba(142,200,239,0) 68%, rgba(186,224,246,.7) 76%, rgba(228,197,106,.5) 82%, rgba(186,224,246,0) 90%);
 }
-.sun svg,.moon-face svg,.house-svg,.final-card svg{width:100%;height:100%;display:block}
 .earth-disk{
   position:absolute;
-  left:50%;
-  top:50%;
-  width:46%;
-  height:46%;
-  transform:translate(-50%,-50%);
+  inset:0;
   border-radius:50%;
   overflow:hidden;
   z-index:1;
+  box-shadow:-14px 18px 32px rgba(5,8,20,.42), -6px 0 22px rgba(228,197,106,.38);
 }
-.earth-disk.is-glow{
-  box-shadow:0 0 0 3px #e4c56a, 0 0 16px rgba(228,197,106,.55);
-}
-.earth-turn{
+.earth-fixed,.polar-pin{position:absolute;inset:0;pointer-events:none}
+.earth-fixed{z-index:0}
+.earth-fixed .planet-svg,.polar-pin{width:100%;height:100%;display:block}
+.polar-pin{z-index:2}
+.earth-turn,.house-track{
   position:absolute;
   inset:0;
-  transform:rotate(0deg);
-  transform-origin:50% 50%;
+  transform:translateX(0);
   transition:transform 3s var(--ease);
 }
-.earth-scene.is-turned .earth-turn{transform:rotate(180deg)}
-.earth-art{position:absolute;inset:0}
-.earth-art .planet-svg{width:100%;height:100%}
+.earth-turn{z-index:1}
+.earth-scene.is-turned .earth-turn,
+.earth-scene.is-turned .house-track{transform:translateX(50%)}
+.earth-slide{
+  position:absolute;
+  left:-100%;
+  top:0;
+  width:200%;
+  height:100%;
+  display:block;
+}
+.house-track{z-index:6;pointer-events:none}
 .house{
   position:absolute;
   top:50%;
-  width:32%;
-  height:32%;
-  z-index:2;
+  width:26%;
+  height:26%;
+  transform:translateY(-50%);
 }
-.house-seattle{left:5%;transform:translateY(-50%)}
-.house-india{right:5%;transform:translateY(-50%)}
-.house-up{
-  width:100%;
-  height:100%;
-  transform:rotate(0deg);
-  transition:transform 3s var(--ease);
-}
-.earth-scene.is-turned .house-up{transform:rotate(-180deg)}
+.house-seattle{left:12%}
+.house-india{right:12%}
+.house-wrap.house-india{left:-38%;right:auto}
+.house-up{width:100%;height:100%}
+[data-place="india"] [data-wall]{fill:#31445f}
+[data-place="india"] [data-roof]{fill:#8a4034}
+[data-place="india"] [data-tree]{fill:#1d5c38}
+.earth-scene.is-turned [data-place="india"] [data-wall]{fill:#f4f7ff}
+.earth-scene.is-turned [data-place="india"] [data-roof]{fill:#e07a5f}
+.earth-scene.is-turned [data-place="india"] [data-tree]{fill:#3e9a45}
 .earth-scene.is-turned [data-place="india"] .house-up{
-  filter:drop-shadow(0 0 3px #e4c56a);
+  filter:drop-shadow(0 0 3px rgba(228,197,106,.9));
 }
-.dayglow,.shade{
-  position:absolute;
-  top:0;
-  bottom:0;
-  width:50%;
-  z-index:3;
-  pointer-events:none;
+.earth-scene.is-turned [data-place="seattle"] [data-wall]{fill:#31445f}
+.earth-scene.is-turned [data-place="seattle"] [data-roof]{fill:#5d7c96}
+.earth-scene.is-turned [data-place="seattle"] [data-tree]{fill:#143c28}
+[data-lamp]{
+  opacity:.2;
+  filter:drop-shadow(0 0 1px #fff6c8) drop-shadow(0 0 2px #e4c56a);
+  transition:opacity 3s var(--ease);
 }
+[data-lamp="india"]{opacity:1}
+.earth-scene.is-turned [data-lamp="seattle"]{opacity:1}
+.earth-scene.is-turned [data-lamp="india"]{opacity:.2}
 .dayglow{
-  left:0;
-  background:linear-gradient(90deg,rgba(228,197,106,.32),rgba(228,197,106,.1));
-}
-.shade{right:0;background:rgba(5,10,24,.78)}
-.moon-arm{
   position:absolute;
   inset:0;
-  transform:rotate(0deg);
+  z-index:3;
+  pointer-events:none;
+  background:
+    radial-gradient(ellipse at 28% 32%, rgba(255,255,255,.42), rgba(255,255,255,0) 20%),
+    linear-gradient(98deg, rgba(255,214,130,.48) 0%, rgba(255,206,120,.16) 34%, rgba(255,206,120,0) 54%);
+}
+.night{
+  position:absolute;
+  top:0;
+  right:0;
+  bottom:0;
+  width:54%;
+  z-index:4;
+  pointer-events:none;
+  background:linear-gradient(90deg, rgba(244,247,255,0) 0%, rgba(8,14,32,.28) 14%, rgba(5,10,24,.74) 48%, rgba(3,7,18,.9) 100%);
+}
+.night i{
+  position:absolute;
+  width:2px;
+  height:2px;
+  border-radius:50%;
+  background:#fff;
+  box-shadow:0 0 4px #fff6d0;
+  opacity:.85;
+}
+.night i.warm{
+  width:3px;
+  height:3px;
+  background:#ffe08a;
+  box-shadow:0 0 5px #e4c56a;
+}
+.moon-arm{
+  position:absolute;
+  left:50%;
+  top:52%;
+  width:min(65vw, 58vh);
+  height:min(65vw, 58vh);
+  transform:translate(-50%,-50%) rotate(-34deg);
   transform-origin:50% 50%;
   transition:transform 3s var(--ease);
   pointer-events:none;
   z-index:4;
 }
-.earth-scene.is-moon .moon-arm{transform:rotate(90deg)}
+.earth-scene.is-moon .moon-arm{transform:translate(-50%,-50%) rotate(-108deg)}
 .moon{
   position:absolute;
-  left:93%;
+  left:110%;
   top:50%;
-  width:13%;
-  height:13%;
+  width:30%;
+  height:30%;
   transform:translate(-50%,-50%);
+  padding:0;
+  border:0;
+  border-radius:50%;
+  background:transparent;
+  pointer-events:auto;
+  touch-action:manipulation;
+  -webkit-appearance:none;
+  appearance:none;
 }
+.moon:active{opacity:.88}
 .moon-face{
-  width:100%;
-  height:100%;
-  transform:rotate(0deg);
+  width:68%;
+  height:68%;
+  margin:16%;
+  transform:rotate(34deg);
   transition:transform 3s var(--ease);
+  filter:drop-shadow(-4px 6px 8px rgba(5,8,20,.45));
 }
-.earth-scene.is-moon .moon-face{transform:rotate(-90deg)}
-.final-card,.all-done{display:none}
-.earth-scene.is-card .orbit{display:none}
-.earth-scene.is-card .final-card{
-  display:flex;
-  width:min(100%,340px);
-  align-items:center;
-  justify-content:center;
-  padding:8px;
+.earth-scene.is-moon .moon-face{transform:rotate(108deg)}
+.final-card{display:none;z-index:5;align-items:center;justify-content:center;
+  background:
+    radial-gradient(ellipse at 30% 58%, rgba(228,197,106,.34), transparent 42%),
+    radial-gradient(ellipse at 72% 56%, rgba(224,122,95,.42), transparent 30%),
+    linear-gradient(180deg, #0c1730 0%, #12203a 46%, #0a1224 100%);
 }
-.final-card svg{height:auto}
-.earth-scene.is-done .scene-next{display:none}
-.all-done{
-  flex:1;
-  align-items:center;
-  justify-content:center;
-  width:100%;
+.earth-scene.is-card .cosmos{visibility:hidden}
+.earth-scene.is-card .final-card{display:flex}
+.final-card svg{width:100%;height:100%;display:block}
+.final-card [data-ball]{
+  transform-box:fill-box;
+  transform-origin:center;
+  animation:ball-pulse 2.8s var(--ease) infinite;
 }
-.earth-scene.is-done .all-done{display:flex}
-.done-word{
-  margin:0;
-  font-size:32px;
-  font-weight:800;
-  line-height:1.2;
-  letter-spacing:-.03em;
-  color:var(--gold);
+@keyframes ball-pulse{
+  0%,100%{transform:scale(1)}
+  50%{transform:scale(1.06)}
 }
 html.land .bar{align-items:center}
 html.land .numeral{font-size:var(--title)}
@@ -654,7 +708,12 @@ html.land .join{grid-area:join;min-height:60px;margin-top:0;font-size:var(--body
   .chev,.ghost,.join,.token,.cube,.where-earth{transition:none}
   .chev:active,.ghost:active,.join:active,.token:active,.cube:active,.where-earth:active{transform:none}
   .rocket,.sky i.twinkle,#screen-number.is-entering,#screen-together.is-entering{animation:none}
-  .earth-turn,.house-up,.moon-arm,.moon-face{transition:none}
+  .earth-turn,.house-track,.moon-arm,.moon-face,[data-lamp]{transition:none}
+  .earth-hit:active .earth-disk{transform:none}
+  .final-card [data-ball]{animation:none}
+}
+@media (prefers-reduced-transparency:reduce){
+  html.in-earth #back{background:var(--navy)}
 }
 
 </style>
@@ -700,7 +759,9 @@ html.land .join{grid-area:join;min-height:60px;margin-top:0;font-size:var(--body
 <script>
 /* Counting towers from Mercury to Neptune. + adds one planet.
    Tap a planet to hear its name and number. Together joins two groups.
-   On 8, Where is Earth is optional. Its clips load only after that tap. */
+   On 8, Where is Earth is optional. Its clips load only after that tap.
+   A missing scene clip plays a soft chime. It never calls speechSynthesis
+   and never writes a status line onto the sky. */
 (function () {
   'use strict';
   var EASE = 'cubic-bezier(0.23, 1, 0.32, 1)';
@@ -775,7 +836,10 @@ html.land .join{grid-area:join;min-height:60px;margin-top:0;font-size:var(--body
   var earthScene = false;
   var earthStep = 0;
   var sceneVoiceReady = false;
-  var MISSING_LINE = "Amma hasn't recorded this one yet";
+  var cardTimer = 0;
+  var chimeCtx = null;
+  var chimeStop = null;
+  var chimeAt = 0;
   var SCENE_STEPS = [
     null,
     { line: 'We live on Earth.', src: 'voice/earth-we-live.mp3' },
@@ -966,6 +1030,7 @@ html.land .join{grid-area:join;min-height:60px;margin-top:0;font-size:var(--body
   }
   function stopSpeaking() {
     voiceGen += 1;
+    stopChime();
     Object.keys(clips).forEach(function (key) {
       stopClip(clips[key]);
     });
@@ -1449,12 +1514,87 @@ html.land .join{grid-area:join;min-height:60px;margin-top:0;font-size:var(--body
       clips[item.line] = el;
     });
   }
-  function showMissing() {
-    line = MISSING_LINE;
-    said.textContent = MISSING_LINE;
-    said.setAttribute('data-missing', '1');
+  function stopChime() {
+    if (!chimeStop) return;
+    try { chimeStop(); } catch (e) {}
+    chimeStop = null;
   }
-  // Scene clips never call speechSynthesis. A missing file keeps the picture.
+  function hushScene(el) {
+    if (!el) return;
+    el.muted = true;
+    el.volume = 0;
+    try { el.pause(); } catch (e) {}
+  }
+  // Soft whoosh plus a quiet fifth. One chime at a time, never speech.
+  function playChime() {
+    var nowMs = performance.now();
+    if (nowMs - chimeAt < 90) return;
+    chimeAt = nowMs;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    stopChime();
+    if (!chimeCtx) {
+      try { chimeCtx = new AC(); } catch (e) { return; }
+    }
+    try { if (chimeCtx.state === 'suspended' && chimeCtx.resume) chimeCtx.resume(); } catch (e2) {}
+    var now;
+    try { now = chimeCtx.currentTime; } catch (e3) { return; }
+    var master = chimeCtx.createGain();
+    master.gain.setValueAtTime(0.0001, now);
+    master.gain.exponentialRampToValueAtTime(0.045, now + 0.03);
+    master.gain.exponentialRampToValueAtTime(0.0001, now + 0.62);
+    master.connect(chimeCtx.destination);
+    var stops = [];
+    function tone(freq, t0, dur, peak) {
+      var osc = chimeCtx.createOscillator();
+      var g = chimeCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(peak, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(g);
+      g.connect(master);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.02);
+      stops.push(function () { try { osc.stop(); } catch (e) {} });
+    }
+    tone(523.25, now, 0.48, 0.65);
+    tone(784, now + 0.07, 0.4, 0.28);
+    var dur = 0.32;
+    var count = Math.max(1, Math.floor(chimeCtx.sampleRate * dur));
+    var buffer = chimeCtx.createBuffer(1, count, chimeCtx.sampleRate);
+    var data = buffer.getChannelData(0);
+    var i;
+    for (i = 0; i < count; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / count);
+    var noise = chimeCtx.createBufferSource();
+    noise.buffer = buffer;
+    var bp = chimeCtx.createBiquadFilter();
+    bp.type = 'lowpass';
+    bp.frequency.setValueAtTime(380, now);
+    bp.frequency.exponentialRampToValueAtTime(1600, now + dur);
+    var ng = chimeCtx.createGain();
+    ng.gain.setValueAtTime(0.0001, now);
+    ng.gain.exponentialRampToValueAtTime(0.16, now + 0.04);
+    ng.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    noise.connect(bp);
+    bp.connect(ng);
+    ng.connect(master);
+    noise.start(now);
+    noise.stop(now + dur + 0.02);
+    chimeStop = function () {
+      stops.forEach(function (fn) { fn(); });
+      try { noise.stop(); } catch (e) {}
+      try { master.disconnect(); } catch (e4) {}
+    };
+  }
+  function failScene(gen, el) {
+    if (gen !== voiceGen) return;
+    hushScene(el);
+    playChime();
+  }
+  // Scene clips never call speechSynthesis. A missing file keeps the picture
+  // and plays the chime. Nothing about recording is written on the sky.
   function playSceneClip(item) {
     prepareSceneVoice();
     stopSpeaking();
@@ -1462,18 +1602,15 @@ html.land .join{grid-area:join;min-height:60px;margin-top:0;font-size:var(--body
     try {
       if (navigator.audioSession) navigator.audioSession.type = 'playback';
     } catch (e) {}
-    line = item.line;
-    said.textContent = item.line;
+    line = '';
+    said.textContent = '';
     said.removeAttribute('data-missing');
     var el = clips[item.line];
     if (!el) {
-      showMissing();
+      failScene(gen, null);
       return;
     }
-    el.onerror = function () {
-      if (gen !== voiceGen) return;
-      showMissing();
-    };
+    el.onerror = function () { failScene(gen, el); };
     if (el.getAttribute('src') !== item.src) {
       el.preload = 'auto';
       el.src = item.src;
@@ -1484,14 +1621,14 @@ html.land .join{grid-area:join;min-height:60px;margin-top:0;font-size:var(--body
     var pending;
     try { pending = el.play(); }
     catch (err) {
-      if (gen === voiceGen && err && err.name !== 'NotAllowedError') showMissing();
+      if (gen === voiceGen && err && err.name !== 'NotAllowedError') failScene(gen, el);
       return;
     }
     if (pending && pending.then) {
       pending.then(function () {}, function (err) {
         if (gen !== voiceGen) return;
         if (!err || err.name === 'AbortError' || err.name === 'NotAllowedError') return;
-        showMissing();
+        failScene(gen, el);
       });
     }
   }
@@ -1505,154 +1642,276 @@ html.land .join{grid-area:join;min-height:60px;margin-top:0;font-size:var(--body
   function seattleHouse() {
     return svgFrom(
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="house-svg" aria-hidden="true">' +
-        '<polygon data-tree="seattle" points="8,46 18,24 28,46" fill="#1f7a46"/>' +
-        '<polygon points="11,36 18,20 25,36" fill="#3e9a45"/>' +
-        '<rect x="16" y="46" width="4" height="8" fill="#145c38"/>' +
-        '<polygon data-roof="seattle" points="26,34 42,16 58,34" fill="#8fb4d4"/>' +
-        '<rect data-wall="seattle" x="30" y="34" width="24" height="20" fill="#f4f7ff"/>' +
-        '<rect data-door="1" x="38" y="42" width="8" height="12" fill="#14386c"/>' +
-        '<rect data-window="1" x="32" y="38" width="5" height="5" fill="#e4c56a"/>' +
+        '<g data-house="seattle">' +
+          '<polygon data-tree="seattle" points="6,50 16,20 26,50" fill="#1f7a46"/>' +
+          '<polygon data-tree="seattle" points="9,38 16,16 23,38" fill="#3e9a45"/>' +
+          '<rect data-tree="seattle" x="14" y="48" width="4" height="8" fill="#145c38"/>' +
+          '<polygon data-roof="seattle" points="24,34 40,14 58,34" fill="#8fb4d4"/>' +
+          '<rect data-roof="seattle" x="38" y="20" width="4" height="8" fill="#8fb4d4"/>' +
+          '<rect data-wall="seattle" x="28" y="34" width="26" height="20" fill="#f4f7ff"/>' +
+          '<rect data-door="1" x="38" y="42" width="7" height="12" fill="#14386c"/>' +
+          '<g>' +
+            '<rect data-lamp="seattle" x="29.4" y="36.4" width="8.2" height="8.2" rx="1" fill="#fff6c8"/>' +
+            '<rect data-window="1" x="31" y="38" width="5" height="5" rx="0.6" fill="#d7e6f5"/>' +
+            '<rect data-lamp="seattle" x="44.4" y="36.4" width="8.2" height="8.2" rx="1" fill="#fff6c8"/>' +
+            '<rect data-window="1" x="46" y="38" width="5" height="5" rx="0.6" fill="#d7e6f5"/>' +
+          '</g>' +
+        '</g>' +
       '</svg>'
     );
   }
   function indiaHouse() {
     return svgFrom(
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="house-svg" aria-hidden="true">' +
-        '<rect x="46" y="40" width="4" height="14" fill="#145c38"/>' +
-        '<circle data-tree="india" cx="48" cy="32" r="11" fill="#3e9a45"/>' +
-        '<polygon data-roof="india" points="4,34 20,18 40,34" fill="#e07a5f"/>' +
-        '<rect data-wall="india" x="8" y="34" width="28" height="20" fill="#f4f7ff"/>' +
-        '<rect data-door="1" x="18" y="42" width="8" height="12" fill="#8a2d1b"/>' +
-        '<circle data-window="1" cx="14" cy="40" r="2.4" fill="#2c74b8"/>' +
+        '<g data-house="india">' +
+          '<rect data-tree="india" x="46" y="42" width="3.5" height="12" fill="#145c38"/>' +
+          '<circle data-tree="india" cx="48" cy="32" r="10" fill="#3e9a45"/>' +
+          '<circle data-tree="india" cx="43" cy="28" r="6" fill="#57b05a"/>' +
+          '<polygon data-roof="india" points="6,36 24,14 44,36" fill="#e07a5f"/>' +
+          '<rect data-wall="india" x="10" y="36" width="30" height="18" fill="#f4f7ff"/>' +
+          '<rect data-door="1" x="21" y="42" width="8" height="12" fill="#8a2d1b"/>' +
+          '<g>' +
+            '<circle data-lamp="india" cx="16" cy="42" r="4.4" fill="#fff6c8"/>' +
+            '<circle data-window="1" cx="16" cy="42" r="2.6" fill="#d7e6f5"/>' +
+            '<circle data-lamp="india" cx="34" cy="42" r="4.4" fill="#fff6c8"/>' +
+            '<circle data-window="1" cx="34" cy="42" r="2.6" fill="#d7e6f5"/>' +
+          '</g>' +
+        '</g>' +
       '</svg>'
     );
   }
   function sunSvg() {
     return svgFrom(
-      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true">' +
-        '<g data-rays="1" stroke="#e4c56a" stroke-width="6" stroke-linecap="round">' +
-          '<path d="M50 8 V24"/><path d="M50 76 V92"/>' +
-          '<path d="M8 50 H24"/><path d="M76 50 H92"/>' +
-          '<path d="M22 22 L33 33"/><path d="M67 67 L78 78"/>' +
-          '<path d="M78 22 L67 33"/><path d="M33 67 L22 78"/>' +
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" aria-hidden="true">' +
+        '<g data-rays="1" fill="#e4c56a" opacity=".55">' +
+          '<path d="M58 6 H62 L61 28 H59 Z"/>' +
+          '<path d="M58 92 H62 L61 114 H59 Z"/>' +
+          '<path d="M6 58 H28 V62 H6 Z"/>' +
+          '<path d="M92 58 H114 V62 H92 Z"/>' +
+          '<path d="M24 22 L40 38 L37 41 L21 25 Z"/>' +
+          '<path d="M80 82 L98 100 L95 103 L77 85 Z"/>' +
+          '<path d="M98 22 L82 38 L79 35 L95 19 Z"/>' +
+          '<path d="M40 82 L22 100 L19 97 L37 79 Z"/>' +
         '</g>' +
-        '<circle cx="50" cy="50" r="26" fill="#e4c56a"/>' +
-        '<circle cx="50" cy="50" r="16" fill="#fff4c8"/>' +
+        '<circle cx="60" cy="60" r="28" fill="#e4c56a"/>' +
+        '<circle cx="60" cy="60" r="18" fill="#fff4c8"/>' +
+        '<circle cx="52" cy="52" r="7" fill="#fff6d4" opacity=".9"/>' +
       '</svg>'
     );
   }
   function moonSvg() {
     return svgFrom(
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true">' +
-        '<circle cx="50" cy="50" r="46" fill="#2a3d5c"/>' +
-        '<path data-lit="left" d="M50 4 A46 46 0 0 0 50 96 Z" fill="#f4f7ff"/>' +
-        '<circle data-crater="1" cx="32" cy="62" r="7" fill="#d5deee"/>' +
-        '<circle cx="50" cy="50" r="46" fill="none" stroke="#c5d2e2" stroke-width="3"/>' +
+        '<defs>' +
+          '<radialGradient id="moon-body" cx="34%" cy="32%" r="72%">' +
+            '<stop offset="0%" stop-color="#f7fbff"/>' +
+            '<stop offset="42%" stop-color="#d5deee"/>' +
+            '<stop offset="100%" stop-color="#8ea0b8"/>' +
+          '</radialGradient>' +
+          '<radialGradient id="moon-dark" cx="70%" cy="48%" r="74%">' +
+            '<stop offset="0%" stop-color="#1a2740" stop-opacity="0"/>' +
+            '<stop offset="46%" stop-color="#1a2740" stop-opacity=".2"/>' +
+            '<stop offset="100%" stop-color="#0c1730"/>' +
+          '</radialGradient>' +
+        '</defs>' +
+        '<circle cx="50" cy="50" r="46" fill="#1a2740"/>' +
+        '<path data-lit="left" d="M50 4 A46 46 0 0 0 50 96 A30 46 0 0 1 50 4 Z" fill="url(#moon-body)"/>' +
+        '<circle cx="50" cy="50" r="46" fill="url(#moon-dark)"/>' +
+        '<circle data-crater="1" cx="34" cy="40" r="6" fill="#c5d2e2" opacity=".7"/>' +
+        '<circle data-crater="1" cx="40" cy="62" r="4" fill="#b7c6da" opacity=".65"/>' +
+        '<circle data-crater="1" cx="28" cy="54" r="2.4" fill="#e4edf7" opacity=".5"/>' +
+        '<circle cx="50" cy="50" r="46" fill="none" stroke="#d5deee" stroke-width="1.5" opacity=".7"/>' +
       '</svg>'
     );
   }
   function flashlightSvg() {
     return svgFrom(
-      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 150" aria-hidden="true">' +
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 700" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' +
+        '<defs>' +
+          '<radialGradient id="room-glow" gradientUnits="userSpaceOnUse" cx="250" cy="368" r="280">' +
+            '<stop offset="0%" stop-color="#fff6d4" stop-opacity=".5"/>' +
+            '<stop offset="32%" stop-color="#ffe08a" stop-opacity=".18"/>' +
+            '<stop offset="68%" stop-color="#e4c56a" stop-opacity="0"/>' +
+            '<stop offset="100%" stop-color="#e4c56a" stop-opacity="0"/>' +
+          '</radialGradient>' +
+          '<radialGradient id="orange-ball" cx="34%" cy="30%" r="72%">' +
+            '<stop offset="0%" stop-color="#fff6d4"/>' +
+            '<stop offset="22%" stop-color="#ffc56a"/>' +
+            '<stop offset="58%" stop-color="#f08a3c"/>' +
+            '<stop offset="100%" stop-color="#c4512a"/>' +
+          '</radialGradient>' +
+          '<radialGradient id="ball-halo" cx="50%" cy="50%" r="50%">' +
+            '<stop offset="0%" stop-color="#ffb15a" stop-opacity=".55"/>' +
+            '<stop offset="28%" stop-color="#e07a5f" stop-opacity=".14"/>' +
+            '<stop offset="52%" stop-color="#e07a5f" stop-opacity="0"/>' +
+            '<stop offset="100%" stop-color="#e07a5f" stop-opacity="0"/>' +
+          '</radialGradient>' +
+        '</defs>' +
+        '<rect data-beam="1" x="-80" y="-80" width="560" height="900" fill="url(#room-glow)"/>' +
         '<g data-flashlight="1">' +
-          '<path data-beam="1" d="M128 46 L210 18 L210 132 L128 104 Z" fill="#ffe7a3"/>' +
-          '<rect x="18" y="58" width="78" height="34" rx="12" fill="#9eb6d4"/>' +
-          '<rect x="86" y="48" width="34" height="54" rx="8" fill="#f4f7ff"/>' +
-          '<rect x="114" y="56" width="12" height="38" rx="3" fill="#e4c56a"/>' +
-          '<rect x="36" y="50" width="16" height="10" rx="3" fill="#c5d2e2"/>' +
+          '<rect x="18" y="318" width="128" height="72" rx="36" fill="#8fb4d4"/>' +
+          '<rect x="36" y="334" width="40" height="16" rx="8" fill="#d5e4f2"/>' +
+          '<rect x="128" y="300" width="48" height="108" rx="16" fill="#f4f7ff"/>' +
+          '<rect x="164" y="314" width="22" height="80" rx="8" fill="#e4c56a"/>' +
+          '<rect x="72" y="342" width="22" height="10" rx="4" fill="#5e8eae"/>' +
         '</g>' +
         '<g data-ball="1">' +
-          '<defs><radialGradient id="scene-ball" cx="36%" cy="32%" r="70%">' +
-            '<stop offset="0%" stop-color="#f4f7ff"/>' +
-            '<stop offset="55%" stop-color="#5aa0d6"/>' +
-            '<stop offset="100%" stop-color="#14386c"/>' +
-          '</radialGradient></defs>' +
-          '<circle cx="258" cy="75" r="46" fill="url(#scene-ball)"/>' +
-          '<ellipse cx="240" cy="58" rx="14" ry="8" fill="#ffffff" opacity=".85"/>' +
+          '<ellipse cx="286" cy="470" rx="62" ry="14" fill="#0a1224" opacity=".28"/>' +
+          '<circle cx="286" cy="368" r="170" fill="url(#ball-halo)"/>' +
+          '<circle cx="286" cy="368" r="74" fill="url(#orange-ball)"/>' +
+          '<ellipse cx="258" cy="338" rx="22" ry="12" fill="#fff6d8" opacity=".92"/>' +
         '</g>' +
       '</svg>'
     );
   }
-  function makeHouse(place, label, picture) {
+  function makeHouse(place, label, picture, wrap) {
     var house = document.createElement('div');
-    house.className = 'house house-' + place;
+    house.className = 'house house-' + place + (wrap ? ' house-wrap' : '');
     house.setAttribute('data-place', place);
-    house.setAttribute('aria-label', label);
+    if (wrap) {
+      house.setAttribute('data-wrap', '1');
+      house.setAttribute('aria-hidden', 'true');
+    } else {
+      house.setAttribute('aria-label', label);
+    }
     var up = document.createElement('div');
     up.className = 'house-up';
     up.appendChild(picture);
     house.appendChild(up);
     return house;
   }
-  function buildOrbit() {
-    var orbit = document.createElement('div');
-    orbit.className = 'orbit';
+  function splitEarth() {
+    var svg = svgFrom(earthPlanet().svg);
+    var NS = 'http://www.w3.org/2000/svg';
+    var g = svg.querySelector('g');
+    var slide = document.createElementNS(NS, 'svg');
+    slide.setAttribute('xmlns', NS);
+    slide.setAttribute('viewBox', '-100 0 200 100');
+    slide.setAttribute('preserveAspectRatio', 'none');
+    slide.setAttribute('class', 'earth-slide');
+    slide.setAttribute('aria-hidden', 'true');
+    var moving = [];
+    Array.prototype.forEach.call(g.children, function (child) {
+      if (child.getAttribute('data-ocean') || child.getAttribute('data-polar')) return;
+      moving.push(child);
+    });
+    var slideG = document.createElementNS(NS, 'g');
+    moving.forEach(function (child) { slideG.appendChild(child); });
+    var dup = slideG.cloneNode(true);
+    dup.setAttribute('transform', 'translate(-100 0)');
+    slide.appendChild(dup);
+    slide.appendChild(slideG);
+    var polar = svg.querySelector('[data-polar]');
+    var pin = document.createElementNS(NS, 'svg');
+    pin.setAttribute('viewBox', '0 0 100 100');
+    pin.setAttribute('class', 'polar-pin');
+    pin.setAttribute('aria-hidden', 'true');
+    if (polar) pin.appendChild(polar);
+    return { fixed: svg, slide: slide, pin: pin };
+  }
+  function makeNight() {
+    var night = document.createElement('div');
+    night.className = 'night';
+    night.setAttribute('data-shade', '1');
+    night.setAttribute('aria-hidden', 'true');
+    var spots = [
+      ['22%', '18%', ''],
+      ['48%', '12%', 'warm'],
+      ['70%', '24%', ''],
+      ['36%', '30%', ''],
+      ['62%', '8%', ''],
+      ['80%', '40%', 'warm'],
+      ['28%', '78%', ''],
+      ['58%', '86%', 'warm'],
+      ['76%', '70%', ''],
+      ['44%', '72%', '']
+    ];
+    var i;
+    for (i = 0; i < spots.length; i++) {
+      var star = document.createElement('i');
+      star.style.left = spots[i][0];
+      star.style.top = spots[i][1];
+      if (spots[i][2]) star.className = spots[i][2];
+      night.appendChild(star);
+    }
+    return night;
+  }
+  function buildCosmos() {
+    var cosmos = document.createElement('div');
+    cosmos.className = 'cosmos';
+    var hit = document.createElement('button');
+    hit.type = 'button';
+    hit.className = 'earth-hit';
+    hit.setAttribute('data-earth-hit', '1');
+    var air = document.createElement('span');
+    air.className = 'earth-air';
+    air.setAttribute('aria-hidden', 'true');
+    var disk = document.createElement('span');
+    disk.className = 'earth-disk is-glow';
+    var parts = splitEarth();
+    var fixed = document.createElement('span');
+    fixed.className = 'earth-fixed';
+    fixed.setAttribute('data-scene-earth', '1');
+    fixed.appendChild(parts.fixed);
+    var turn = document.createElement('span');
+    turn.className = 'earth-turn';
+    turn.appendChild(parts.slide);
+    var homes = document.createElement('span');
+    homes.className = 'house-track';
+    homes.setAttribute('aria-hidden', 'true');
+    homes.appendChild(makeHouse('seattle', 'Seattle house', seattleHouse()));
+    homes.appendChild(makeHouse('india', 'India house', indiaHouse()));
+    homes.appendChild(makeHouse('india', 'India house', indiaHouse(), true));
+    var day = document.createElement('span');
+    day.className = 'dayglow';
+    day.setAttribute('data-day', '1');
+    disk.appendChild(fixed);
+    disk.appendChild(turn);
+    disk.appendChild(parts.pin);
+    disk.appendChild(day);
+    disk.appendChild(makeNight());
+    disk.appendChild(homes);
+    hit.appendChild(air);
+    hit.appendChild(disk);
     var sun = document.createElement('div');
     sun.className = 'sun';
     sun.setAttribute('data-sun', '1');
     sun.setAttribute('aria-hidden', 'true');
     sun.appendChild(sunSvg());
-    var disk = document.createElement('div');
-    disk.className = 'earth-disk is-glow';
-    var turn = document.createElement('div');
-    turn.className = 'earth-turn';
-    var art = document.createElement('div');
-    art.className = 'earth-art';
-    art.setAttribute('data-scene-earth', '1');
-    art.appendChild(svgFrom(earthPlanet().svg));
-    turn.appendChild(art);
-    turn.appendChild(makeHouse('seattle', 'Seattle house', seattleHouse()));
-    turn.appendChild(makeHouse('india', 'India house', indiaHouse()));
-    var day = document.createElement('div');
-    day.className = 'dayglow';
-    day.setAttribute('data-day', '1');
-    var shade = document.createElement('div');
-    shade.className = 'shade';
-    shade.setAttribute('data-shade', '1');
-    disk.appendChild(turn);
-    disk.appendChild(day);
-    disk.appendChild(shade);
     var arm = document.createElement('div');
     arm.className = 'moon-arm';
     arm.setAttribute('data-moon-arm', '1');
-    var moon = document.createElement('div');
+    var moon = document.createElement('button');
+    moon.type = 'button';
     moon.className = 'moon';
     moon.setAttribute('data-moon', '1');
-    var face = document.createElement('div');
+    var face = document.createElement('span');
     face.className = 'moon-face';
     face.setAttribute('data-moon-face', '1');
     face.appendChild(moonSvg());
     moon.appendChild(face);
     arm.appendChild(moon);
-    orbit.appendChild(sun);
-    orbit.appendChild(disk);
-    orbit.appendChild(arm);
-    return orbit;
+    cosmos.appendChild(hit);
+    cosmos.appendChild(sun);
+    cosmos.appendChild(arm);
+    return cosmos;
   }
   function buildEarthScene() {
     var root = document.createElement('div');
     root.id = 'earth-scene';
     root.className = 'earth-scene';
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.id = 'scene-next';
-    btn.className = 'scene-next';
-    btn.appendChild(buildOrbit());
+    root.appendChild(buildCosmos());
     var card = document.createElement('div');
     card.id = 'final-card';
     card.className = 'final-card';
     card.appendChild(flashlightSvg());
-    btn.appendChild(card);
-    var done = document.createElement('div');
-    done.id = 'earth-done';
-    done.className = 'all-done';
-    var word = document.createElement('p');
-    word.className = 'done-word';
-    word.textContent = 'All done';
-    done.appendChild(word);
-    root.appendChild(btn);
-    root.appendChild(done);
+    root.appendChild(card);
     return root;
+  }
+  function clearCardTimer() {
+    if (!cardTimer) return;
+    clearTimeout(cardTimer);
+    cardTimer = 0;
   }
   function applyEarthStep() {
     var root = document.getElementById('earth-scene');
@@ -1660,21 +1919,15 @@ html.land .join{grid-area:join;min-height:60px;margin-top:0;font-size:var(--body
     root.setAttribute('data-step', String(earthStep));
     root.classList.toggle('is-turned', earthStep >= 2);
     root.classList.toggle('is-moon', earthStep >= 3);
-    root.classList.toggle('is-card', earthStep === 4);
-    root.classList.toggle('is-done', earthStep >= 5);
-    document.documentElement.classList.toggle('is-quiet', earthStep >= 5);
-    world.hidden = earthStep >= 5;
-    world.textContent = earthStep >= 5 ? '' : 'Tap.';
-    var next = document.getElementById('scene-next');
-    if (!next) return;
-    var labels = {
-      1: 'Turn the Earth',
-      2: 'Move the Moon',
-      3: 'Show the flashlight and the ball',
-      4: 'Finish'
-    };
-    if (earthStep >= 5) next.disabled = true;
-    else next.setAttribute('aria-label', labels[earthStep] || 'Tap');
+    root.classList.toggle('is-card', earthStep >= 4);
+    var earthBtn = root.querySelector('[data-earth-hit]');
+    var moonBtn = root.querySelector('[data-moon]');
+    if (earthBtn) {
+      earthBtn.setAttribute('aria-label', earthStep === 1 ? 'Turn the Earth' : 'Earth');
+    }
+    if (moonBtn) {
+      moonBtn.setAttribute('aria-label', earthStep >= 2 ? 'Move the Moon' : 'Moon');
+    }
   }
   function renderEarth() {
     markChrome();
@@ -1686,12 +1939,13 @@ html.land .join{grid-area:join;min-height:60px;margin-top:0;font-size:var(--body
     nextBtn.disabled = true;
     nextBtn.setAttribute('aria-hidden', 'true');
     nextBtn.textContent = '';
-    numeral.classList.add('is-title', 'is-scene-title');
-    numeral.textContent = 'Where is Earth?';
+    numeral.classList.remove('is-title', 'is-scene-title');
+    numeral.textContent = '';
     kannada.textContent = '';
     if (enEl) enEl.textContent = '';
     said.textContent = '';
     said.removeAttribute('data-missing');
+    world.textContent = '';
     stage.textContent = '';
     stage.appendChild(buildEarthScene());
     applyEarthStep();
@@ -1718,19 +1972,36 @@ html.land .join{grid-area:join;min-height:60px;margin-top:0;font-size:var(--body
     render('screen');
     playSceneClip(SCENE_STEPS[1]);
   }
-  function advanceEarth() {
-    if (!earthScene || earthStep >= 5) return;
-    earthStep += 1;
+  function goEarth(step) {
+    if (!earthScene || step === earthStep || step < 2 || step > 4) return;
+    clearCardTimer();
+    earthStep = step;
     applyEarthStep();
-    if (earthStep <= 4) playSceneClip(SCENE_STEPS[earthStep]);
-    else {
-      stopSpeaking();
-      line = '';
-      said.textContent = '';
-      said.removeAttribute('data-missing');
+    if (SCENE_STEPS[step]) playSceneClip(SCENE_STEPS[step]);
+    if (step === 3) {
+      cardTimer = setTimeout(function () {
+        cardTimer = 0;
+        if (earthScene && earthStep === 3) goEarth(4);
+      }, reduce ? 1200 : 3400);
+    } else if (step === 4 && !reduce) {
+      cardTimer = setTimeout(function () {
+        cardTimer = 0;
+        if (earthScene && earthStep === 4) leaveEarth();
+      }, 5600);
     }
   }
+  function onEarthTap() {
+    if (earthStep === 1) goEarth(2);
+    else if (earthStep === 2) goEarth(3);
+    else if (earthStep === 3) goEarth(4);
+  }
+  function onMoonTap() {
+    if (earthStep === 2) goEarth(3);
+    else if (earthStep === 3) goEarth(4);
+    else if (earthStep === 1) pop(document.querySelector('[data-moon]'));
+  }
   function leaveEarth() {
+    clearCardTimer();
     earthScene = false;
     earthStep = 0;
     document.documentElement.classList.remove('in-earth', 'is-quiet');
@@ -1879,7 +2150,8 @@ html.land .join{grid-area:join;min-height:60px;margin-top:0;font-size:var(--body
   }
   stage.addEventListener('click', function (e) {
     if (earthScene) {
-      if (e.target.closest('#scene-next')) advanceEarth();
+      if (e.target.closest('[data-moon]')) { onMoonTap(); return; }
+      if (e.target.closest('[data-earth-hit]')) { onEarthTap(); return; }
       return;
     }
     if (e.target.closest('#add-one')) { onAdd(); return; }
