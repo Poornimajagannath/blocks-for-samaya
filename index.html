@@ -32,9 +32,8 @@
   --glass:rgba(255,255,255,.07);
   --line:rgba(228,197,106,.6);
   --ease:cubic-bezier(0.23,1,0.32,1);
-  --display:clamp(2.75rem,14vw,3.5rem);
-  --title:2rem;
-  --body-lg:1.375rem;
+  --display:clamp(2.5rem,12vw,3.25rem);
+  --title:1.375rem;
   --body:1rem;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -96,7 +95,7 @@ body{
   border:1.5px solid var(--line);
   background:var(--glass);
   color:var(--gold);
-  font-size:2rem;line-height:1;
+  font-size:var(--title);line-height:1;
   border-radius:22px;
   padding:0;
   touch-action:manipulation;
@@ -136,7 +135,7 @@ body{
   margin:6px 0 0;
   min-height:1.4em;
   font-family:"Blocks Kannada","Noto Sans Kannada","Kannada MN",sans-serif;
-  font-size:var(--body-lg);
+  font-size:var(--title);
   font-weight:700;
   line-height:1.4;
   color:var(--ink);
@@ -259,7 +258,7 @@ body{
   color:var(--gold);
   font:inherit;
   font-weight:600;
-  font-size:2rem;
+  font-size:var(--title);
   line-height:1;
   padding:0;
   touch-action:manipulation;
@@ -303,7 +302,7 @@ body{
 .fact-num{
   margin:0;
   text-align:center;
-  font-size:var(--body-lg);
+  font-size:var(--title);
   font-weight:800;
   letter-spacing:-.03em;
   line-height:1;
@@ -371,7 +370,7 @@ body{
   color:var(--navy);
   font:inherit;
   font-weight:800;
-  font-size:var(--body-lg);
+  font-size:var(--title);
   letter-spacing:.01em;
   box-shadow:0 8px 18px rgba(8,6,20,.35);
   touch-action:manipulation;
@@ -396,7 +395,7 @@ body{
 }
 .fact[data-joined="true"] .fact-line{
   color:var(--gold);
-  font-size:var(--body-lg);
+  font-size:var(--title);
   font-weight:800;
 }
 .chev:focus-visible,.ghost:focus-visible,.join:focus-visible,.token:focus-visible,.cube:focus-visible{
@@ -408,8 +407,8 @@ body{
   .join:hover{background:#f0d27a}
 }
 html.land .bar{align-items:center}
-html.land .numeral{font-size:2.25rem}
-html.land .numeral.is-title{font-size:1.75rem;padding-top:0}
+html.land .numeral{font-size:var(--title)}
+html.land .numeral.is-title{font-size:var(--title);padding-top:0}
 html.land .kannada{font-size:var(--body);min-height:1.25em;margin-top:2px}
 html.land .said{margin-top:0}
 html.land .world{padding-top:2px}
@@ -430,16 +429,14 @@ html.land .piles{grid-area:piles;margin:0;justify-self:stretch}
 html.land .fact-line{grid-area:line;margin:0;white-space:nowrap}
 html.land .fact[data-joined="true"] .fact-line{font-size:var(--body)}
 html.land .pile{padding:4px 6px;border-radius:18px}
-html.land .chev{width:60px;height:60px;font-size:1.75rem;border-radius:18px}
-html.land .chev.is-word{width:auto;height:60px;padding:0 12px}
+html.land .chev{width:60px;height:60px;font-size:var(--title);border-radius:18px}
+html.land .chev.is-word{width:auto;height:60px;padding:0 12px;font-size:var(--body)}
 html.land .rocket{display:none}
 html.land .join{grid-area:join;min-height:60px;margin-top:0;font-size:var(--body);border-radius:18px}
-html.is-tight .numeral{font-size:clamp(2.5rem,12vw,3rem)}
-html.land.is-tight .numeral{font-size:2rem}
 @media (max-width:360px){
   .chev{width:64px;height:64px;border-radius:18px}
   .chev.is-word{min-width:64px;height:64px}
-  .numeral.is-title{font-size:1.75rem;padding-top:14px}
+  .numeral.is-title{padding-top:14px}
 }
 @media (min-width:900px) and (min-height:780px){
   body{display:grid;place-items:center}
@@ -504,7 +501,7 @@ html.land.is-tight .numeral{font-size:2rem}
     { n: 1, en: 'one', kn: 'ಒಂದು', world: 'Hold up 1 finger.' },
     { n: 2, en: 'two', kn: 'ಎರಡು', world: 'Find 2 shoes.' },
     { n: 3, en: 'three', kn: 'ಮೂರು', world: 'Build 3 with your blocks.' },
-    { n: 4, en: 'four', kn: 'ನಾಲ್ಕು', world: 'Find 4 spoons.' },
+    { n: 4, en: 'four', kn: 'ನಾಲ್ಕು', world: 'Count 4 stars.' },
     { n: 5, en: 'five', kn: 'ಐದು', world: 'Clap 5 times.' },
     { n: 6, en: 'six', kn: 'ಆರು', world: 'Find 6 cups.' },
     { n: 7, en: 'seven', kn: 'ಏಳು', world: 'Clap 7 times.' },
@@ -566,6 +563,7 @@ html.land.is-tight .numeral{font-size:2rem}
   };
   var clips = {};
   var started = false;
+  var voiceGen = 0;
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   var stage = document.getElementById('stage');
@@ -584,11 +582,13 @@ html.land.is-tight .numeral{font-size:2rem}
     document.documentElement.classList.toggle('land', landscape());
     document.documentElement.classList.toggle('is-tight', !together && count >= 7);
   }
+  // Every line keeps an element, so a test can mark it data-broken before the tap.
+  // src stays unset until this screen needs the clip. Fetching all 33 up front
+  // is what makes the first planet slow.
   function prepareVoice() {
     Object.keys(LINES).forEach(function (text) {
       var el = document.createElement('audio');
-      el.preload = 'auto';
-      el.src = LINES[text];
+      el.preload = 'none';
       el.setAttribute('playsinline', '');
       el.setAttribute('webkit-playsinline', '');
       el.setAttribute('data-line', text);
@@ -596,6 +596,36 @@ html.land.is-tight .numeral{font-size:2rem}
       document.body.appendChild(el);
       clips[text] = el;
     });
+  }
+  function warmClip(text) {
+    var el = clips[text];
+    if (!el || el.getAttribute('data-broken') === '1' || el.getAttribute('data-warm') === '1') return;
+    el.preload = 'auto';
+    el.src = LINES[text];
+    el.setAttribute('data-warm', '1');
+    try { el.load(); } catch (e) {}
+  }
+  function warmCounting(n) {
+    var info = NUMBERS[n - 1];
+    var planet = PLANETS[n - 1];
+    if (!info || !planet) return;
+    warmClip(planet.name + ', ' + info.en);
+    warmClip(info.kn);
+    if (n < NUMBERS.length) warmClip(n + ' and 1 make ' + (n + 1));
+  }
+  function warmTogether() {
+    [
+      'one', 'two', 'three', 'four', 'five',
+      '2 and 2 make 4', '4 is 2 and 2',
+      '3 and 2 make 5', '5 is 3 and 2'
+    ].forEach(warmClip);
+  }
+  function armClip(text) {
+    var el = clips[text];
+    if (!el) return null;
+    if (el.getAttribute('data-broken') === '1') return el;
+    if (!el.getAttribute('src')) el.src = LINES[text];
+    return el;
   }
   function lineLang(text) {
     return /[\u0c80-\u0cff]/.test(text || '') ? 'kn-IN' : 'en-US';
@@ -630,7 +660,9 @@ html.land.is-tight .numeral{font-size:2rem}
     if (!started || !text) return;
     var synth = window.speechSynthesis;
     if (!synth) return;
+    var gen = voiceGen;
     var run = function () {
+      if (gen !== voiceGen) return;
       try {
         var utterance = new SpeechSynthesisUtterance(text);
         var lang = lineLang(text);
@@ -654,14 +686,16 @@ html.land.is-tight .numeral{font-size:2rem}
     }
   }
   function watchPlay(el, text) {
+    var gen = voiceGen;
     var pendingPlay;
     try { pendingPlay = el.play(); }
     catch (e) {
-      speakFallback(text);
+      if (gen === voiceGen) speakFallback(text);
       return null;
     }
     if (pendingPlay && pendingPlay.catch) {
       pendingPlay.catch(function (err) {
+        if (gen !== voiceGen) return;
         if (err && err.name === 'AbortError') return;
         el.setAttribute('data-broken', '1');
         speakFallback(text);
@@ -674,31 +708,14 @@ html.land.is-tight .numeral{font-size:2rem}
       if (el.readyState > 0) el.currentTime = 0;
     } catch (e) {}
   }
-  function stopOthers(text) {
-    Object.keys(clips).forEach(function (key) {
-      if (key === text) return;
-      var other = clips[key];
-      if (other._hold) {
-        clearInterval(other._hold);
-        other._hold = 0;
-      }
-      if (other._follow) {
-        other.removeEventListener('ended', other._follow);
-        other._follow = null;
-      }
-      if (!other.paused) {
-        try { other.pause(); } catch (e) {}
-      }
-      other.volume = 1;
-    });
-  }
   function playHeard(text) {
-    var el = clips[text];
+    var el = armClip(text);
     if (!el || el.getAttribute('data-broken') === '1') {
       speakFallback(text);
       return null;
     }
     stopOthers(text);
+    clearFollow(el);
     rewind(el);
     el.muted = false;
     el.volume = 1;
@@ -710,11 +727,44 @@ html.land.is-tight .numeral{font-size:2rem}
     el.removeEventListener('ended', el._follow);
     el._follow = null;
   }
-  function releaseHeld(el) {
+  function stopClip(el) {
+    if (!el) return;
     if (el._hold) {
       clearInterval(el._hold);
       el._hold = 0;
     }
+    clearFollow(el);
+    el.muted = true;
+    el.volume = 0;
+    if (!el.paused) {
+      try { el.pause(); } catch (e) {}
+    }
+  }
+  function stopOthers(text) {
+    Object.keys(clips).forEach(function (key) {
+      if (key === text) return;
+      stopClip(clips[key]);
+    });
+  }
+  function stopSpeaking() {
+    voiceGen += 1;
+    Object.keys(clips).forEach(function (key) {
+      stopClip(clips[key]);
+    });
+    var synth = window.speechSynthesis;
+    if (!synth) return;
+    var busy = false;
+    try { busy = !!(synth.speaking || synth.pending); } catch (e) {}
+    if (!busy) return;
+    try { synth.cancel(); } catch (e2) {}
+  }
+  function releaseHeld(el, gen) {
+    if (!el || gen !== voiceGen) return false;
+    if (el._hold) {
+      clearInterval(el._hold);
+      el._hold = 0;
+    }
+    if (el.getAttribute('data-broken') === '1') return false;
     rewind(el);
     el.muted = false;
     el.volume = 1;
@@ -729,8 +779,8 @@ html.land.is-tight .numeral{font-size:2rem}
   }
   // Kannada follows the English line. iOS will not start that later play unless
   // the clip's play() began in the tap, so it starts silent and is let go at the end.
-  function holdSilent(el) {
-    if (!el || el.getAttribute('data-broken') === '1') return;
+  function holdSilent(el, gen) {
+    if (!el || el.getAttribute('data-broken') === '1' || gen !== voiceGen) return;
     if (el._hold) {
       clearInterval(el._hold);
       el._hold = 0;
@@ -741,12 +791,18 @@ html.land.is-tight .numeral{font-size:2rem}
     var pendingPlay;
     try { pendingPlay = el.play(); } catch (e) { return; }
     el._hold = setInterval(function () {
+      if (gen !== voiceGen) {
+        clearInterval(el._hold);
+        el._hold = 0;
+        return;
+      }
       try {
         if (el.currentTime > 0.03) el.currentTime = 0;
       } catch (e2) {}
     }, 40);
     if (pendingPlay && pendingPlay.catch) {
       pendingPlay.catch(function (err) {
+        if (gen !== voiceGen) return;
         if (el._hold) {
           clearInterval(el._hold);
           el._hold = 0;
@@ -757,12 +813,13 @@ html.land.is-tight .numeral{font-size:2rem}
       });
     }
   }
-  function queueKn(el, kn) {
+  function queueKn(el, kn, gen) {
     clearFollow(el);
-    if (!kn) return;
-    var knEl = clips[kn];
+    if (!kn || gen !== voiceGen) return;
+    var knEl = armClip(kn);
     if (!knEl || knEl.getAttribute('data-broken') === '1') {
       function onEndBroken() {
+        if (gen !== voiceGen) return;
         clearFollow(el);
         speakFallback(kn);
       }
@@ -770,39 +827,43 @@ html.land.is-tight .numeral{font-size:2rem}
       el.addEventListener('ended', onEndBroken);
       return;
     }
-    holdSilent(knEl);
+    holdSilent(knEl, gen);
     function onEnd() {
+      if (gen !== voiceGen) return;
       clearFollow(el);
-      if (!releaseHeld(knEl)) speakFallback(kn);
+      if (!releaseHeld(knEl, gen)) speakFallback(kn);
     }
     el._follow = onEnd;
     el.addEventListener('ended', onEnd);
   }
   // iOS only starts playback inside a tap. This line plays now.
-  function beginVoice(en, kn) {
+  function beginVoice(en, kn, gen) {
     try {
       if (navigator.audioSession) navigator.audioSession.type = 'playback';
     } catch (e) {}
-    var el = clips[en];
+    var el = armClip(en);
     if (!el || el.getAttribute('data-broken') === '1') {
       speakFallback(en);
       return;
     }
+    stopOthers(en);
+    clearFollow(el);
     el.muted = false;
     el.volume = 1;
     rewind(el);
     watchPlay(el, en);
-    queueKn(el, kn);
+    queueKn(el, kn, gen);
   }
   function say(en, kn) {
     if (!en) return;
+    var gen = ++voiceGen;
     if (!started) {
       started = true;
-      beginVoice(en, kn);
+      beginVoice(en, kn, gen);
       return;
     }
     var el = playHeard(en);
-    if (el) queueKn(el, kn);
+    if (el) queueKn(el, kn, gen);
     else if (kn) playHeard(kn);
   }
   var PLANETS = [
@@ -978,7 +1039,6 @@ html.land.is-tight .numeral{font-size:2rem}
     if (g < 64) g = 64;
     ghost.style.width = g + 'px';
     ghost.style.height = g + 'px';
-    ghost.style.fontSize = Math.round(g * 0.46) + 'px';
     ghost.style.marginBottom = land ? 'calc(var(--name) * 1.1 + 4px)' : '0px';
   }
   function towerBox(blocks) {
@@ -1197,6 +1257,7 @@ html.land.is-tight .numeral{font-size:2rem}
       if (count === 5) screen.appendChild(makeRocket());
       stage.appendChild(screen);
       applySize();
+      warmCounting(count);
       if (motion === 'flip') playFlip(prev);
     } else {
       numeral.textContent = 'Together';
@@ -1212,6 +1273,7 @@ html.land.is-tight .numeral{font-size:2rem}
       board.appendChild(renderFact(5));
       stage.appendChild(board);
       applySize();
+      warmTogether();
       if (motion === 'flip') playTokenFlip(prevTokens);
     }
   }
@@ -1262,6 +1324,7 @@ html.land.is-tight .numeral{font-size:2rem}
   }
   function onNext() {
     line = '';
+    stopSpeaking();
     if (!together) {
       returnCount = count;
       together = true;
@@ -1293,6 +1356,7 @@ html.land.is-tight .numeral{font-size:2rem}
   backBtn.addEventListener('click', function () {
     if (!together && count === 1) return;
     line = '';
+    stopSpeaking();
     if (together) {
       together = false;
       count = returnCount;

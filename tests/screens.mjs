@@ -153,6 +153,39 @@ async function audit(page, label) {
   assert(problems.length === 0, label + '\n' + problems.join('\n'));
 }
 
+async function assertTypeLock(page, label) {
+  const info = await page.evaluate(() => {
+    function shown(el) {
+      const style = getComputedStyle(el);
+      if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) return false;
+      const rect = el.getBoundingClientRect();
+      return rect.width > 0.5 && rect.height > 0.5;
+    }
+    const selectors = ['#numeral', '#kannada', '#en', '#said', '#back', '#next', '#world-text', '.planet-name', '#add-one', '.join', '.fact-num', '.fact-line', '.and'];
+    const sizes = new Set();
+    const small = [];
+    selectors.forEach((sel) => {
+      document.querySelectorAll(sel).forEach((el) => {
+        if (!shown(el)) return;
+        const text = (el.textContent || '').trim();
+        if (!text) return;
+        const size = Math.round(parseFloat(getComputedStyle(el).fontSize) * 10) / 10;
+        sizes.add(size);
+        if (size < 16) small.push(sel + ' "' + text + '" ' + size + 'px');
+      });
+    });
+    return {
+      sizes: [...sizes].sort((a, b) => a - b),
+      small,
+      land: document.documentElement.classList.contains('land'),
+      tight: document.documentElement.classList.contains('is-tight'),
+    };
+  });
+  const where = label + (info.land ? ' landscape' : ' portrait') + (info.tight ? ' tight' : '');
+  assert(info.small.length === 0, where + ' text under 16px: ' + info.small.join(', '));
+  assert(info.sizes.length <= 3 && info.sizes.length > 0, where + ' has ' + info.sizes.length + ' text sizes (' + info.sizes.join(', ') + 'px)');
+}
+
 async function assertLand(page) {
   const ok = await page.evaluate(() => {
     const land = window.innerHeight < 520 && window.innerWidth > window.innerHeight;
@@ -224,6 +257,7 @@ async function assertCounting(page, n) {
   });
   await assertLand(page);
   await audit(page, 'count ' + n);
+  await assertTypeLock(page, 'count ' + n);
 }
 
 async function assertFact(page, total, expected) {
@@ -306,6 +340,7 @@ async function assertTogether(page, facts) {
   assert(sameSize, 'stars and rockets are different sizes on one screen');
   await assertLand(page);
   await audit(page, 'together ' + facts[4].line + ' / ' + facts[5].line);
+  await assertTypeLock(page, 'together ' + facts[4].line + ' / ' + facts[5].line);
 }
 
 async function walk(page, takeShots) {
