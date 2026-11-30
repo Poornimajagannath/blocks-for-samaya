@@ -8,7 +8,7 @@
  *   node tests/audio-iphone.mjs
  */
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { webkit, devices } from 'playwright';
@@ -22,8 +22,10 @@ const types = {
   '.svg': 'image/svg+xml',
 };
 
+const mp3Requests = [];
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://127.0.0.1');
+  if (extname(url.pathname) === '.mp3') mp3Requests.push(url.pathname);
   const path = normalize(join(root, decodeURIComponent(url.pathname)));
   if (!path.startsWith(root)) {
     res.writeHead(403);
@@ -61,6 +63,16 @@ async function arm(page) {
       window.__intervals.push(ms);
       return origInterval(fn, ms);
     };
+    window.__maxAudible = 0;
+    window.__audiblePairs = [];
+    origInterval(function () {
+      var live = [];
+      document.querySelectorAll('audio').forEach(function (el) {
+        if (!el.paused && el.volume > 0 && !el.muted) live.push(el.getAttribute('data-line') || '');
+      });
+      if (live.length > window.__maxAudible) window.__maxAudible = live.length;
+      if (live.length > 1 && window.__audiblePairs.length < 8) window.__audiblePairs.push(live.slice());
+    }, 16);
     ['AudioContext', 'webkitAudioContext'].forEach((name) => {
       const Orig = window[name];
       if (typeof Orig !== 'function') return;
@@ -233,6 +245,144 @@ async function checkKannadaFallback() {
   }
 }
 
+async function checkRapidPlanets() {
+  const browser = await webkit.launch({ headless: true });
+  const { extra, errors } = await openPhone(browser);
+  try {
+    await extra.locator('#add-one').click();
+    await extra.waitForFunction(() => window.__plays.some((item) => item.line === '1 and 1 make 2' && item.settled === 'ok'));
+    await extra.evaluate(() => {
+      document.querySelectorAll('audio').forEach((el) => {
+        try { el.pause(); } catch (err) {}
+        el.muted = true;
+        el.volume = 0;
+      });
+      window.__maxAudible = 0;
+      window.__audiblePairs = [];
+    });
+    await extra.locator('[data-planet="mercury"]').click();
+    await extra.locator('[data-planet="venus"]').click();
+    await extra.waitForFunction(() => {
+      const venus = document.querySelector('audio[data-line="Venus, two"]');
+      const kn2 = document.querySelector('audio[data-line="ಎರಡು"]');
+      const mercury = document.querySelector('audio[data-line="Mercury, one"]');
+      const kn1 = document.querySelector('audio[data-line="ಒಂದು"]');
+      if (!venus || !kn2) return false;
+      const audible = (el) => !!(el && !el.paused && el.volume > 0 && !el.muted);
+      if (audible(mercury) || audible(kn1)) return false;
+      const held = !venus.paused && venus.volume > 0 && !kn2.paused && kn2.volume === 0 && !kn2.muted;
+      const followed = venus.paused && audible(kn2);
+      return held || followed;
+    });
+    const after = await extra.evaluate(() => {
+      const venus = document.querySelector('audio[data-line="Venus, two"]');
+      const audible = (el) => !!(el && !el.paused && el.volume > 0 && !el.muted);
+      if (venus && !venus.paused) {
+        venus.pause();
+        venus.dispatchEvent(new Event('ended'));
+      }
+      const live = [...document.querySelectorAll('audio')].filter(audible).map((el) => el.getAttribute('data-line'));
+      return {
+        live,
+        said: document.getElementById('said').textContent,
+        kn: document.getElementById('kannada').textContent,
+        numeral: document.getElementById('numeral').textContent,
+        max: window.__maxAudible,
+        pairs: window.__audiblePairs.slice(),
+        venusDuring: window.__plays.some((item) => item.line === 'Venus, two' && !item.muted && item.during && item.settled === 'ok'),
+        kn2Played: window.__plays.some((item) => item.line === 'ಎರಡು' && !item.muted),
+      };
+    });
+    assert(after.venusDuring, 'venus did not play inside the tap');
+    assert(after.kn2Played, 'kannada two did not start');
+    assert(after.said === 'Venus, two', 'said ' + after.said);
+    assert(after.kn === 'ಎರಡು', 'kannada showed ' + after.kn);
+    assert(after.numeral === '2', 'rapid taps changed the tower');
+    assert(after.live.length === 1 && after.live[0] === 'ಎರಡು', 'after venus, heard ' + after.live.join(', '));
+    assert(after.max <= 1, 'mercury and venus overlapped ' + JSON.stringify(after.pairs));
+    assert(errors.length === 0, 'rapid planet errors ' + errors.join('\n'));
+  } finally {
+    await extra.close();
+    await browser.close();
+  }
+}
+
+async function checkToddlerStress() {
+  const browser = await webkit.launch({ headless: true });
+  const { extra, errors } = await openPhone(browser);
+  try {
+    await extra.locator('#blocks .cube').click();
+    await extra.locator('#add-one').click();
+    await extra.locator('[data-planet="mercury"]').click();
+    await extra.locator('[data-planet="venus"]').click();
+    await extra.locator('#back').click();
+    const leaked = await extra.evaluate(() => {
+      const venus = document.querySelector('audio[data-line="Venus, two"]');
+      const kn2 = document.querySelector('audio[data-line="ಎರಡು"]');
+      const kn1 = document.querySelector('audio[data-line="ಒಂದು"]');
+      if (venus) {
+        try { venus.pause(); } catch (err) {}
+        venus.dispatchEvent(new Event('ended'));
+      }
+      if (kn1) kn1.dispatchEvent(new Event('ended'));
+      const audible = (el) => !!(el && !el.paused && el.volume > 0 && !el.muted);
+      const live = [...document.querySelectorAll('audio')].filter(audible).map((el) => el.getAttribute('data-line'));
+      return {
+        live,
+        numeral: document.getElementById('numeral').textContent,
+        kn2hold: !!(kn2 && kn2._hold),
+      };
+    });
+    assert(leaked.numeral === '1', 'back during a clip left ' + leaked.numeral);
+    assert(leaked.live.length === 0, 'held kannada leaked after back ' + leaked.live.join(', '));
+    assert(!leaked.kn2hold, 'kannada two kept its silent hold');
+
+    await extra.locator('#next').click();
+    assert((await extra.locator('#numeral').textContent()) === 'Together', 'together after the mash');
+    await extra.locator('#fact-4 .join').click();
+    await extra.waitForFunction(() => window.__plays.some((item) => item.line === '2 and 2 make 4' && !item.muted && item.during && item.settled === 'ok'));
+    await extra.locator('#back').click();
+    const left = await extra.evaluate(() => {
+      const join = document.querySelector('audio[data-line="2 and 2 make 4"]');
+      if (join) {
+        try { join.pause(); } catch (err) {}
+        join.dispatchEvent(new Event('ended'));
+      }
+      const audible = (el) => !!(el && !el.paused && el.volume > 0 && !el.muted);
+      return {
+        live: [...document.querySelectorAll('audio')].filter(audible).map((el) => el.getAttribute('data-line')),
+        numeral: document.getElementById('numeral').textContent,
+      };
+    });
+    assert(left.numeral === '1', 'back from together left ' + left.numeral);
+    assert(left.live.length === 0, 'together clip leaked after back ' + left.live.join(', '));
+
+    await extra.locator('#next').click();
+    await extra.locator('#fact-5 .join').click();
+    await extra.waitForFunction(() => window.__plays.some((item) => item.line === '3 and 2 make 5' && !item.muted && item.during && item.settled === 'ok'));
+    const end = await extra.evaluate(() => ({
+      max: window.__maxAudible,
+      pairs: window.__audiblePairs.slice(),
+    }));
+    assert(end.max <= 1, 'stress overlap ' + JSON.stringify(end.pairs));
+    assert(errors.length === 0, 'stress errors ' + errors.join('\n'));
+  } finally {
+    await extra.close();
+    await browser.close();
+  }
+}
+
+const TEXT_EXT = new Set(['.html', '.md', '.mjs', '.js', '.css', '.json', '.txt', '.svg']);
+async function walkFiles(dir, out) {
+  const entries = await readdir(dir, { withFileTypes: true });
+  for (const entry of entries) {
+    if (entry.name === 'node_modules' || entry.name === '.git') continue;
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) await walkFiles(full, out);
+    else out.push(full);
+  }
+}
+
 const pageErrors = [];
 const consoleErrors = [];
 
@@ -247,6 +397,35 @@ page.on('response', (res) => {
 });
 
 try {
+  const repoFiles = [];
+  await walkFiles(root, repoFiles);
+  const banned = String.fromCharCode(115, 112, 111, 111, 110);
+  const bannedHits = [];
+  for (const file of repoFiles) {
+    if (file.toLowerCase().includes(banned)) bannedHits.push(file);
+    if (!TEXT_EXT.has(extname(file))) continue;
+    const text = (await readFile(file, 'utf8')).toLowerCase();
+    if (text.includes(banned)) bannedHits.push(file);
+  }
+  assert(bannedHits.length === 0, 'banned word found: ' + bannedHits.join(', '));
+  const voiceNames = (await readdir(join(root, 'voice'))).filter((name) => name.endsWith('.mp3'));
+  assert(voiceNames.length === 33, 'voice files on disk: ' + voiceNames.length);
+  for (let n = 1; n <= 8; n++) assert(voiceNames.indexOf('kn-' + n + '.mp3') !== -1, 'missing kn-' + n + '.mp3');
+  const indexHtml = await readFile(join(root, 'index.html'), 'utf8');
+  const readme = await readFile(join(root, 'README.md'), 'utf8');
+  assert(indexHtml.includes('--navy:#0c1730'), 'navy palette missing');
+  assert(indexHtml.includes('--gold:#e4c56a'), 'gold palette missing');
+  assert(!/beige|purple/i.test(indexHtml), 'beige or purple slipped into the page');
+  for (let n = 1; n <= 8; n++) assert(indexHtml.includes('voice/kn-' + n + '.mp3'), 'kannada clip ' + n + ' dropped');
+  assert(/1–8|1-8/.test(readme), 'README does not say 1–8');
+  assert(readme.includes('Neptune'), 'README does not name Neptune');
+  assert(readme.includes('recorded clips'), 'README does not say recorded clips');
+  assert(!/1–5|1-5/.test(readme), 'README still says 1–5');
+  assert(!/own voice/.test(readme), 'README still says the phone voice');
+  console.log('banned-word matches: 0');
+  console.log('voice files: ' + voiceNames.length + ' (kn-1 … kn-8 present)');
+  console.log('design locks: navy/gold space palette, no beige or purple, README 1–8 recorded clips');
+
   await arm(page);
   await page.goto(base, { waitUntil: 'load' });
   await page.waitForTimeout(400);
@@ -260,6 +439,20 @@ try {
   assert(before.audioContexts === 0, 'AudioContext before the tap');
   assert((await page.locator('#kannada').textContent()) === 'ಒಂದು', 'kannada one');
   assert(await page.locator('#blocks .cube').count() === 1, 'tower is not one');
+  const allowedCold = new Set(['mercury-one.mp3', 'kn-1.mp3', 'and-1-1-2.mp3']);
+  const coldMp3s = [...new Set(mp3Requests)];
+  const armed = await page.evaluate(() => [...document.querySelectorAll('audio')].filter((el) => el.getAttribute('src')).map((el) => el.getAttribute('src')));
+  console.log('cold mp3 requests (' + coldMp3s.length + '): ' + (coldMp3s.join(', ') || '(none)'));
+  console.log('cold armed src (' + armed.length + '): ' + (armed.join(', ') || '(none)'));
+  assert(coldMp3s.length < 33, 'cold load fetched ' + coldMp3s.length + ' of 33 mp3s');
+  coldMp3s.forEach((path) => {
+    assert(allowedCold.has(path.split('/').pop()), 'cold load fetched ' + path);
+  });
+  assert(armed.length <= allowedCold.size, 'cold load armed ' + armed.length + ' clips: ' + armed.join(', '));
+  armed.forEach((src) => {
+    assert(allowedCold.has(src.split('/').pop()), 'armed unexpected clip ' + src);
+  });
+  assert(await page.locator('audio[data-line]').count() === 33, 'clip elements missing before the tap');
 
   await page.locator('#blocks .cube').click();
   await page.waitForFunction(() => {
@@ -279,6 +472,13 @@ try {
   assert(first.audioContexts === 0, 'AudioContext during the first tap');
   assert(first.rejected.length === 0, 'play rejected ' + JSON.stringify(first.rejected));
   assert(first.speaks.length === 0, 'fell back to speech ' + first.speaks.join(' | '));
+  const firstSrc = await page.evaluate(() => window.__plays.filter((item) => !item.muted).map((item) => {
+    const el = [...document.querySelectorAll('audio')].find((node) => node.getAttribute('data-line') === item.line);
+    return { line: item.line, src: (el && el.getAttribute('src')) || '', during: item.during, settled: item.settled };
+  }));
+  console.log('first tap plays: ' + JSON.stringify(firstSrc));
+  assert(firstSrc[0] && firstSrc[0].line === 'Mercury, one' && firstSrc[0].src.indexOf('mercury-one.mp3') !== -1, 'first clip ' + JSON.stringify(firstSrc[0]));
+  assert(firstSrc[1] && firstSrc[1].line === 'ಒಂದು' && firstSrc[1].src.indexOf('kn-1.mp3') !== -1, 'kannada follow ' + JSON.stringify(firstSrc[1]));
 
   await page.locator('#add-one').click();
   await page.waitForFunction(() => window.__plays.some((item) => item.line === '1 and 1 make 2' && !item.muted && item.during && item.settled === 'ok'));
@@ -317,6 +517,7 @@ try {
     await page.waitForFunction((expected) => window.__plays.some((item) => item.line === expected && !item.muted && item.during && item.settled === 'ok'), phrase);
   }
   assert((await page.locator('#numeral').textContent()) === '8', 'tower did not reach eight');
+  assert((await page.locator('#kannada').textContent()) === 'ಎಂಟು', 'kannada eight');
   await page.locator('[data-planet="uranus"]').click();
   await page.waitForFunction(() => window.__plays.some((item) => item.line === 'Uranus, seven' && !item.muted && item.during && item.settled === 'ok'));
   await page.locator('[data-planet="neptune"]').click();
@@ -330,6 +531,9 @@ try {
   assert(pageErrors.length === 0, 'page errors after planets ' + pageErrors.join('\n'));
   assert(consoleErrors.length === 0, 'console errors after planets ' + consoleErrors.join('\n'));
 
+  const overlap = await page.evaluate(() => ({ max: window.__maxAudible, pairs: window.__audiblePairs.slice() }));
+  assert(overlap.max <= 1, 'two clips audible ' + JSON.stringify(overlap.pairs));
+  console.log('max audible clips: ' + overlap.max);
   await page.evaluate(() => {
     document.querySelectorAll('audio').forEach((el) => {
       try { el.pause(); } catch (err) {}
@@ -337,6 +541,8 @@ try {
   });
   await checkCancelGap();
   await checkKannadaFallback();
+  await checkRapidPlanets();
+  await checkToddlerStress();
   console.log('audio iphone passed');
 } catch (err) {
   console.error('audio iphone failed');
